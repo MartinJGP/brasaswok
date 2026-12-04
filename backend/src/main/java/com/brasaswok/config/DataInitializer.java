@@ -194,7 +194,7 @@ public class DataInitializer implements CommandLineRunner {
 
                 SalesReport initialReport = new SalesReport();
                 initialReport.setReportCode("REP-INICIAL-0001");
-                initialReport.setTitle("Consolidado General de Ventas N:M (Pedidos ↔ Platos)");
+                initialReport.setTitle("Consolidado General de Ventas");
                 initialReport.setDateFrom(LocalDate.now().minusDays(7));
                 initialReport.setDateTo(LocalDate.now());
                 initialReport.setStatusFilter("TODOS");
@@ -203,12 +203,20 @@ public class DataInitializer implements CommandLineRunner {
                 initialReport.setTotalDistinctProducts(products.size());
                 initialReport.setTotalUnitsSold(totalUnits);
                 initialReport.setTotalRevenue(totalRevenue);
-                initialReport.setNotes("Reporte inicial generado automáticamente reflejando las relaciones N:M en base de datos.");
+                initialReport.setNotes("Cierre inicial generado automáticamente con el resumen de pedidos y platos del restaurante.");
                 initialReport.setGeneratedBy(admin);
                 initialReport.setOrders(orders);
                 initialReport.setProducts(products);
                 salesReportRepository.save(initialReport);
             }
+        } else {
+            salesReportRepository.findByReportCode("REP-INICIAL-0001").ifPresent(existing -> {
+                if ("Consolidado General de Ventas N:M (Pedidos ↔ Platos)".equals(existing.getTitle())) {
+                    existing.setTitle("Consolidado General de Ventas");
+                    existing.setNotes("Cierre inicial generado automáticamente con el resumen de pedidos y platos del restaurante.");
+                    salesReportRepository.save(existing);
+                }
+            });
         }
     }
 }
