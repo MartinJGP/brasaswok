@@ -309,10 +309,26 @@
                 </div>
                 <div>
                   <span class="font-bold text-brand-text-primary block text-sm group-hover:text-brand-primary transition-colors">Usuarios & Clientes</span>
-                  <span class="text-[11px] text-brand-text-secondary">Cuentas registradas y accesos</span>
+                  <span class="text-[11px] text-brand-text-secondary">Cuentas, roles y accesos</span>
                 </div>
               </div>
               <span class="text-brand-primary font-bold text-xs">Ver →</span>
+            </a>
+
+            <a
+              routerLink="/admin/reports"
+              class="flex items-center justify-between p-3.5 rounded-xl border border-brand-border hover:border-brand-primary/40 hover:bg-stone-50 transition-all text-xs group"
+            >
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+                  <app-icon name="reports" [size]="18"></app-icon>
+                </div>
+                <div>
+                  <span class="font-bold text-brand-text-primary block text-sm group-hover:text-brand-primary transition-colors">Reportes Muchos a Muchos</span>
+                  <span class="text-[11px] text-brand-text-secondary">Cruce N:M Pedidos ↔ Platos y CSV</span>
+                </div>
+              </div>
+              <span class="text-brand-primary font-bold text-xs">Abrir →</span>
             </a>
           </div>
         </div>

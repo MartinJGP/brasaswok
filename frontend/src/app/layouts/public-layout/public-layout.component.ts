@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconComponent } from '../../shared/components/icon/icon.component';
@@ -14,8 +14,8 @@ import { CartDrawerComponent } from '../../shared/components/cart-drawer/cart-dr
   templateUrl: './public-layout.component.html'
 })
 export class PublicLayoutComponent {
-  isMobileMenuOpen = false;
-  showAuthModal = false;
+  readonly isMobileMenuOpen = signal<boolean>(false);
+  readonly showAuthModal = signal<boolean>(false);
 
   constructor(
     public readonly cartService: CartService,
@@ -24,18 +24,18 @@ export class PublicLayoutComponent {
 
   // abre modal de acceso
   openAuthModal(): void {
-    this.showAuthModal = true;
-    this.isMobileMenuOpen = false;
+    this.showAuthModal.set(true);
+    this.isMobileMenuOpen.set(false);
   }
 
   // cierra modal de acceso
   closeAuthModal(): void {
-    this.showAuthModal = false;
+    this.showAuthModal.set(false);
   }
 
   // cierra sesion del usuario
   logout(): void {
     this.authService.logout();
-    this.isMobileMenuOpen = false;
+    this.isMobileMenuOpen.set(false);
   }
 }

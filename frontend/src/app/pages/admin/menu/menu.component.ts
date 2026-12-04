@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { AdminService, AdminProduct, AdminCategory } from '../../../core/services/admin.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -14,6 +15,7 @@ import { environment } from '../../../../environments/environment';
 })
 export class AdminMenuComponent implements OnInit {
   private readonly adminService = inject(AdminService);
+  private readonly toastService = inject(ToastService);
 
   readonly products = signal<AdminProduct[]>([]);
   readonly categories = signal<AdminCategory[]>([]);
@@ -33,7 +35,8 @@ export class AdminMenuComponent implements OnInit {
     const catId = this.selectedCategoryId();
 
     if (catId !== 'ALL') {
-      list = list.filter(p => p.categoryId === catId);
+      const numericCatId = Number(catId);
+      list = list.filter(p => Number(p.categoryId) === numericCatId);
     }
 
     if (search) {
@@ -131,13 +134,16 @@ export class AdminMenuComponent implements OnInit {
   // alterna disponibilidad de plato
   toggleAvailability(product: AdminProduct): void {
     this.adminService.toggleProductAvailability(product.id).subscribe({
-      next: () => {
+      next: (updated) => {
         this.products.update(list =>
-          list.map(p => p.id === product.id ? { ...p, isAvailable: !p.isAvailable } : p)
+          list.map(p => p.id === product.id ? updated : p)
+        );
+        this.toastService.success(
+          updated.isAvailable ? `"${product.name}" activado en carta` : `"${product.name}" pausado en carta`
         );
       },
       error: (err) => {
-        alert(err?.error?.message || 'No se pudo cambiar la disponibilidad del plato');
+        this.toastService.error(err?.error?.message || 'No se pudo cambiar la disponibilidad del plato');
       }
     });
   }
@@ -152,10 +158,11 @@ export class AdminMenuComponent implements OnInit {
         next: (res) => {
           this.productForm.imageUrl = res.url.startsWith('http') ? res.url : (environment.backendUrl + res.url);
           this.isUploadingImage.set(false);
+          this.toastService.success('Imagen cargada correctamente');
         },
         error: (err) => {
           this.isUploadingImage.set(false);
-          alert(err?.error?.message || 'Error al subir la imagen');
+          this.toastService.error(err?.error?.message || 'Error al subir la imagen');
         }
       });
     }
@@ -169,9 +176,10 @@ export class AdminMenuComponent implements OnInit {
     this.adminService.deleteProduct(product.id).subscribe({
       next: () => {
         this.products.update(list => list.filter(p => p.id !== product.id));
+        this.toastService.success(`Plato "${product.name}" eliminado`);
       },
       error: (err) => {
-        alert(err?.error?.message || 'No se pudo eliminar el plato');
+        this.toastService.error(err?.error?.message || 'No se pudo eliminar el plato');
       }
     });
   }
@@ -183,9 +191,10 @@ export class AdminMenuComponent implements OnInit {
         next: (created) => {
           this.products.update(list => [created, ...list]);
           this.closeModal();
+          this.toastService.success(`Plato "${created.name}" registrado en carta`);
         },
         error: (err) => {
-          alert(err?.error?.message || 'No se pudo registrar el plato');
+          this.toastService.error(err?.error?.message || 'No se pudo registrar el plato');
         }
       });
     } else {
@@ -195,9 +204,10 @@ export class AdminMenuComponent implements OnInit {
         next: (updated) => {
           this.products.update(list => list.map(p => p.id === updated.id ? updated : p));
           this.closeModal();
+          this.toastService.success(`Plato "${updated.name}" actualizado`);
         },
         error: (err) => {
-          alert(err?.error?.message || 'No se pudo actualizar el plato');
+          this.toastService.error(err?.error?.message || 'No se pudo actualizar el plato');
         }
       });
     }

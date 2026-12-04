@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -17,14 +17,14 @@ import { LoginRequest, RegisterRequest } from '../../../core/models/user.model';
 export class AuthModalComponent {
   @Output() closeEvent = new EventEmitter<void>();
 
-  activeTab: 'login' | 'register' = 'login';
-  isLoading = false;
-  isSuccess = false;
-  successTitle = '';
-  errorMessage = '';
-  errorDetails: string[] = [];
-  successMessage = '';
-  showPassword = false;
+  readonly activeTab = signal<'login' | 'register'>('login');
+  readonly isLoading = signal<boolean>(false);
+  readonly isSuccess = signal<boolean>(false);
+  readonly successTitle = signal<string>('');
+  readonly errorMessage = signal<string>('');
+  readonly errorDetails = signal<string[]>([]);
+  readonly successMessage = signal<string>('');
+  readonly showPassword = signal<boolean>(false);
 
   loginForm: LoginRequest = {
     username: '',
@@ -47,61 +47,65 @@ export class AuthModalComponent {
   ) {}
 
   togglePasswordVisibility(): void {
-    this.showPassword = !this.showPassword;
+    this.showPassword.update(v => !v);
   }
 
   setTab(tab: 'login' | 'register'): void {
-    this.activeTab = tab;
-    this.errorMessage = '';
-    this.errorDetails = [];
-    this.successMessage = '';
+    this.activeTab.set(tab);
+    this.errorMessage.set('');
+    this.errorDetails.set([]);
+    this.successMessage.set('');
   }
 
   // valida y envía formulario de inicio de sesión
   handleLogin(): void {
-    this.errorMessage = '';
-    this.errorDetails = [];
+    this.errorMessage.set('');
+    this.errorDetails.set([]);
 
     const username = this.loginForm.username?.trim();
     const password = this.loginForm.password;
 
     if (!username) {
-      this.errorMessage = 'Por favor ingresa tu usuario o correo electrónico.';
+      this.errorMessage.set('Por favor ingresa tu usuario o correo electrónico.');
       return;
     }
     if (!password) {
-      this.errorMessage = 'Por favor ingresa tu contraseña de acceso.';
+      this.errorMessage.set('Por favor ingresa tu contraseña de acceso.');
       return;
     }
 
-    this.isLoading = true;
-    this.successMessage = '';
+    this.isLoading.set(true);
+    this.successMessage.set('');
 
     this.authService.login({ username, password }).subscribe({
       next: (user) => {
-        this.isLoading = false;
-        this.isSuccess = true;
-        this.successTitle = '¡Inicio de Sesión Exitoso!';
-        this.successMessage = `Bienvenido(a), ${user.fullName}. Redirigiendo a inicio...`;
-        this.toastService.savePendingToast({
-          message: `¡Bienvenido(a), ${user.fullName}!`,
-          type: 'success'
-        });
+        this.isLoading.set(false);
+        this.isSuccess.set(true);
+        this.successTitle.set('¡Inicio de Sesión Exitoso!');
+        this.successMessage.set(`Bienvenido(a), ${user.fullName}.`);
+        this.toastService.success(`¡Bienvenido(a), ${user.fullName}!`);
         setTimeout(() => {
           this.close();
-          window.location.href = '/';
-        }, 1100);
+          if (user.role === 'ROLE_ADMIN') {
+            this.router.navigate(['/admin/dashboard']);
+          } else if (this.router.url.startsWith('/forbidden') || this.router.url.startsWith('/admin')) {
+            this.router.navigate(['/']);
+          }
+        }, 700);
       },
       error: (err: HttpErrorResponse) => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         if (err.status === 401) {
-          this.errorMessage = 'Credenciales incorrectas. Verifica que tu usuario y contraseña sean correctos.';
+          this.errorMessage.set('Credenciales incorrectas. Verifica que tu usuario y contraseña sean correctos.');
         } else if (err.status === 403) {
-          this.errorMessage = 'Tu cuenta se encuentra inactiva o suspendida. Por favor comunícate con administración.';
+          this.errorMessage.set(
+            err?.error?.message ||
+            'Tu cuenta se encuentra inactiva o suspendida. Por favor comunícate con administración.'
+          );
         } else if (err.status === 0) {
-          this.errorMessage = 'No se pudo conectar con el servidor de autenticación. Verifica tu conexión a internet o el estado del backend.';
+          this.errorMessage.set('No se pudo conectar con el servidor de autenticación. Verifica tu conexión a internet o el estado del backend.');
         } else {
-          this.errorMessage = err?.error?.message || 'Error al iniciar sesión. Por favor verifica los datos ingresados.';
+          this.errorMessage.set(err?.error?.message || 'Error al iniciar sesión. Por favor verifica los datos ingresados.');
         }
       }
     });
@@ -109,8 +113,8 @@ export class AuthModalComponent {
 
   // valida y registra nuevo usuario cliente con manejo granular de excepciones
   handleRegister(): void {
-    this.errorMessage = '';
-    this.errorDetails = [];
+    this.errorMessage.set('');
+    this.errorDetails.set([]);
 
     const fullName = this.registerForm.fullName?.trim();
     const username = this.registerForm.username?.trim();
@@ -119,7 +123,6 @@ export class AuthModalComponent {
     const phone = this.registerForm.phone?.trim();
     const address = this.registerForm.address?.trim();
 
-    // Validaciones preventivas de UX en frontend
     const localErrors: string[] = [];
     if (!fullName || fullName.length < 3) {
       localErrors.push('El nombre completo debe tener al menos 3 caracteres.');
@@ -136,13 +139,13 @@ export class AuthModalComponent {
     }
 
     if (localErrors.length > 0) {
-      this.errorMessage = 'Por favor corrige los siguientes campos antes de continuar:';
-      this.errorDetails = localErrors;
+      this.errorMessage.set('Por favor corrige los siguientes campos antes de continuar:');
+      this.errorDetails.set(localErrors);
       return;
     }
 
-    this.isLoading = true;
-    this.successMessage = '';
+    this.isLoading.set(true);
+    this.successMessage.set('');
 
     const payload: RegisterRequest = {
       fullName,
@@ -155,59 +158,56 @@ export class AuthModalComponent {
 
     this.authService.register(payload).subscribe({
       next: () => {
-        // Auto-login tras registro exitoso
         this.authService.login({ username, password }).subscribe({
           next: (user) => {
-            this.isLoading = false;
-            this.isSuccess = true;
-            this.successTitle = '¡Cuenta Creada con Éxito!';
-            this.successMessage = `Bienvenido(a), ${user.fullName}. Iniciando tu sesión...`;
-            this.toastService.savePendingToast({
-              message: `¡Cuenta creada con éxito! Bienvenido(a), ${user.fullName}.`,
-              type: 'success'
-            });
+            this.isLoading.set(false);
+            this.isSuccess.set(true);
+            this.successTitle.set('¡Cuenta Creada con Éxito!');
+            this.successMessage.set(`Bienvenido(a), ${user.fullName}. Sesión iniciada.`);
+            this.toastService.success(`¡Cuenta creada con éxito! Bienvenido(a), ${user.fullName}.`);
             setTimeout(() => {
               this.close();
-              window.location.href = '/';
-            }, 1200);
+              if (this.router.url.startsWith('/forbidden') || this.router.url.startsWith('/admin')) {
+                this.router.navigate(['/']);
+              }
+            }, 800);
           },
           error: () => {
-            this.isLoading = false;
-            this.isSuccess = true;
-            this.successTitle = '¡Registro Completado!';
-            this.successMessage = 'Tu cuenta fue creada exitosamente. Redirigiendo a inicio...';
-            this.toastService.savePendingToast({
-              message: '¡Cuenta registrada con éxito! Ya puedes iniciar sesión.',
-              type: 'success'
-            });
+            this.isLoading.set(false);
+            this.isSuccess.set(true);
+            this.successTitle.set('¡Registro Completado!');
+            this.successMessage.set('Tu cuenta fue creada exitosamente. Ya puedes iniciar sesión.');
+            this.toastService.success('¡Cuenta registrada con éxito! Ya puedes iniciar sesión.');
             setTimeout(() => {
-              this.close();
-              window.location.href = '/';
-            }, 1200);
+              this.isSuccess.set(false);
+              this.setTab('login');
+            }, 1100);
           }
         });
       },
       error: (err: HttpErrorResponse) => {
-        this.isLoading = false;
+        this.isLoading.set(false);
 
         if (err.status === 400) {
-          // Errores de validación devueltos por el backend
-          if (Array.isArray(err.error?.errors) && err.error.errors.length > 0) {
-            this.errorMessage = 'Errores de validación en el registro:';
-            this.errorDetails = err.error.errors;
-          } else if (err.error?.message?.includes('usuario ya está en uso') || err.error?.message?.includes('already in use')) {
-            this.errorMessage = 'El nombre de usuario ya está registrado por otro cliente. Por favor elige otro.';
-          } else if (err.error?.message?.includes('email ya está') || err.error?.message?.includes('correo ya')) {
-            this.errorMessage = 'El correo electrónico ya tiene una cuenta asociada. ¿Deseas iniciar sesión?';
+          if (Array.isArray(err.error?.details) && err.error.details.length > 0) {
+            this.errorMessage.set('Errores de validación en el registro:');
+            this.errorDetails.set(err.error.details);
+          } else if (Array.isArray(err.error?.errors) && err.error.errors.length > 0) {
+            this.errorMessage.set('Errores de validación en el registro:');
+            this.errorDetails.set(err.error.errors);
+          } else if (err.error?.message?.includes('Username') || err.error?.message?.includes('usuario')) {
+            this.errorMessage.set('El nombre de usuario ya está registrado por otro cliente. Por favor elige otro.');
+          } else if (err.error?.message?.includes('Email') || err.error?.message?.includes('correo')) {
+            this.errorMessage.set('El correo electrónico ya tiene una cuenta asociada. ¿Deseas iniciar sesión?');
           } else {
-            this.errorMessage = err.error?.message || 'Los datos ingresados no son válidos. Revisa cada campo.';
+            this.errorMessage.set(err.error?.message || 'Los datos ingresados no son válidos. Revisa cada campo.');
           }
         } else if (err.status === 409) {
-          this.errorMessage = 'El usuario o correo electrónico ya se encuentra registrado. Inicia sesión con tus credenciales.';
+          this.errorMessage.set('El usuario o correo electrónico ya se encuentra registrado. Inicia sesión con tus credenciales.');
         } else if (err.status === 0) {
-          this.errorMessage = 'No se pudo conectar con el servidor. Verifica tu conexión de red o el servicio backend.';
+          this.errorMessage.set('No se pudo conectar con el servidor. Verifica tu conexión de red o el servicio backend.');
         } else {
-          this.errorMessage = err?.error?.message || 'Ocurrió un error inesperado al procesar el registro. Inténtalo nuevamente.';
+          this.errorMessage.set(err?.error?.message || 'Ocurrió un error inesperado al procesar el registro. Inténtalo nuevamente.');
         }
       }
     });

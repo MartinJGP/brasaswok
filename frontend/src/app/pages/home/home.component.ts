@@ -33,8 +33,9 @@ export class HomeComponent implements OnInit {
   }
 
   getQuantityInCart(productId: number): number {
-    const item = this.cartService.items().find(i => i.productId === productId);
-    return item ? item.quantity : 0;
+    return this.cartService.items()
+      .filter(i => i.productId === productId)
+      .reduce((sum, i) => sum + i.quantity, 0);
   }
 
   quickAdd(dish: DishData, event: Event): void {

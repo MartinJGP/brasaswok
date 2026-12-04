@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { AdminService, AdminCategory } from '../../../core/services/admin.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-admin-categories',
@@ -12,6 +13,7 @@ import { AdminService, AdminCategory } from '../../../core/services/admin.servic
 })
 export class AdminCategoriesComponent implements OnInit {
   private readonly adminService = inject(AdminService);
+  private readonly toastService = inject(ToastService);
 
   readonly categories = signal<AdminCategory[]>([]);
   readonly isLoading = signal<boolean>(true);
@@ -91,13 +93,16 @@ export class AdminCategoriesComponent implements OnInit {
 
   toggleStatus(category: AdminCategory): void {
     this.adminService.toggleCategoryStatus(category.id).subscribe({
-      next: () => {
+      next: (updated) => {
         this.categories.update(list =>
-          list.map(c => c.id === category.id ? { ...c, isActive: !c.isActive } : c)
+          list.map(c => c.id === category.id ? updated : c)
+        );
+        this.toastService.success(
+          updated.isActive ? `Categoría "${category.name}" activada` : `Categoría "${category.name}" ocultada`
         );
       },
       error: (err) => {
-        alert(err?.error?.message || 'No se pudo cambiar el estado de la categoría');
+        this.toastService.error(err?.error?.message || 'No se pudo cambiar el estado de la categoría');
       }
     });
   }
@@ -108,9 +113,10 @@ export class AdminCategoriesComponent implements OnInit {
         next: (created) => {
           this.categories.update(list => [...list, created]);
           this.closeModal();
+          this.toastService.success(`Categoría "${created.name}" creada`);
         },
         error: (err) => {
-          alert(err?.error?.message || 'No se pudo registrar la categoría');
+          this.toastService.error(err?.error?.message || 'No se pudo registrar la categoría');
         }
       });
     } else {
@@ -120,9 +126,10 @@ export class AdminCategoriesComponent implements OnInit {
         next: (updated) => {
           this.categories.update(list => list.map(c => c.id === updated.id ? updated : c));
           this.closeModal();
+          this.toastService.success(`Categoría "${updated.name}" actualizada`);
         },
         error: (err) => {
-          alert(err?.error?.message || 'No se pudo actualizar la categoría');
+          this.toastService.error(err?.error?.message || 'No se pudo actualizar la categoría');
         }
       });
     }
@@ -135,9 +142,10 @@ export class AdminCategoriesComponent implements OnInit {
     this.adminService.deleteCategory(category.id).subscribe({
       next: () => {
         this.categories.update(list => list.filter(c => c.id !== category.id));
+        this.toastService.success(`Categoría "${category.name}" eliminada`);
       },
       error: (err) => {
-        alert(err?.error?.message || 'No se pudo eliminar la categoría');
+        this.toastService.error(err?.error?.message || 'No se pudo eliminar la categoría');
       }
     });
   }

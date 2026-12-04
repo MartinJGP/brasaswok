@@ -154,10 +154,11 @@ export class MyOrdersComponent implements OnInit {
         if (currentSearchResult && currentSearchResult.id === order.id) {
           this.searchResult.set({ ...currentSearchResult, status: 'CANCELADO' });
         }
+        this.toastService.success(`Pedido ${order.orderNumber} cancelado correctamente.`);
       },
       error: (err) => {
         this.cancellingOrderId.set(null);
-        alert(err?.error?.message || 'No se pudo cancelar el pedido.');
+        this.toastService.error(err?.error?.message || 'No se pudo cancelar el pedido.');
       }
     });
   }

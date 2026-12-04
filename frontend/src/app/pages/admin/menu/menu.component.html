@@ -82,7 +82,7 @@
         class="w-full sm:w-auto px-4 py-2.5 text-xs sm:text-sm bg-stone-50 border border-brand-border rounded-xl text-brand-text-primary focus:bg-white focus:border-brand-primary focus:outline-none transition-all"
       >
         <option value="ALL">Todas las Categorías</option>
-        <option *ngFor="let cat of categories()" [value]="cat.id">{{ cat.name }}</option>
+        <option *ngFor="let cat of categories()" [ngValue]="cat.id">{{ cat.name }}</option>
       </select>
     </div>
   </div>
@@ -134,8 +134,9 @@
             <td class="px-6 py-4">
               <div class="flex items-center gap-4">
                 <img
-                  [src]="product.imageUrl || 'https://images.unsplash.com/photo-1598103442097-8b74394b95c6'"
+                  [src]="product.imageUrl || 'https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=80'"
                   [alt]="product.name"
+                  onerror="this.src='https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=80'"
                   class="w-14 h-14 rounded-2xl object-cover border border-brand-border shrink-0 bg-stone-100 shadow-sm"
                 />
                 <div>
@@ -149,8 +150,8 @@
               </div>
             </td>
 
-            <td class="px-6 py-4">
-              <span class="px-3 py-1 rounded-lg bg-stone-100 text-xs font-semibold text-brand-text-secondary border border-stone-200">
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span class="inline-block whitespace-nowrap px-3 py-1 rounded-lg bg-stone-100 text-xs font-semibold text-brand-text-secondary border border-stone-200">
                 {{ product.categoryName || 'General' }}
               </span>
             </td>
@@ -206,7 +207,7 @@
   </div>
 
   <!-- Modal Crear / Editar Plato Mejorado -->
-  <div *ngIf="showModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-secondary/70 backdrop-blur-md">
+  <div *ngIf="showModal()" class="fixed inset-0 z-[100] !mt-0 flex items-center justify-center p-4 bg-brand-secondary/70 backdrop-blur-md">
     <div class="bg-brand-surface rounded-3xl border border-brand-border p-6 sm:p-8 max-w-xl w-full shadow-2xl space-y-6">
       <div class="flex items-center justify-between pb-4 border-b border-brand-border">
         <div>
@@ -236,13 +237,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block font-bold text-brand-text-primary mb-1.5">Categoría *</label>
-            <select
-              [(ngModel)]="productForm.categoryId"
-              name="categoryId"
-              class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary font-medium"
-            >
-              <option *ngFor="let cat of categories()" [value]="cat.id">{{ cat.name }}</option>
-            </select>
+              <select
+                [(ngModel)]="productForm.categoryId"
+                name="categoryId"
+                class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary font-medium"
+              >
+                <option *ngFor="let cat of categories()" [ngValue]="cat.id">{{ cat.name }}</option>
+              </select>
           </div>
 
           <div>

@@ -1,7 +1,7 @@
-<div *ngIf="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+<div *ngIf="isOpenSignal()" class="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
   <div
     class="fixed inset-0 bg-brand-secondary/60 backdrop-blur-sm transition-opacity"
-    (click)="step !== 'processing' ? close() : null"
+    (click)="step() !== 'processing' ? (step() === 'success' ? finish() : close()) : null"
     aria-hidden="true"
   ></div>
 
@@ -10,7 +10,7 @@
     role="dialog"
     aria-modal="true"
   >
-    <ng-container *ngIf="step === 'form'">
+    <ng-container *ngIf="step() === 'form'">
       <!-- Cabecera -->
       <div class="p-5 border-b border-brand-border flex items-center justify-between">
         <div>
@@ -274,7 +274,9 @@
           </div>
           <div class="flex justify-between text-xs text-brand-text-secondary">
             <span>Delivery:</span>
-            <span class="font-mono text-brand-text-primary">S/ {{ cartService.deliveryFee().toFixed(2) }}</span>
+            <span class="font-mono font-semibold" [ngClass]="cartService.deliveryFee() === 0 ? 'text-emerald-700' : 'text-brand-text-primary'">
+              {{ cartService.deliveryFee() === 0 ? 'Gratis (S/ 0.00)' : 'S/ ' + cartService.deliveryFee().toFixed(2) }}
+            </span>
           </div>
           <div class="flex justify-between text-sm font-bold text-brand-text-primary pt-2 border-t border-brand-border">
             <span>Total a Pagar:</span>
@@ -294,7 +296,7 @@
     </ng-container>
 
     <!-- Estado de procesamiento -->
-    <div *ngIf="step === 'processing'" class="p-12 text-center space-y-3">
+    <div *ngIf="step() === 'processing'" class="p-12 text-center space-y-3">
       <div class="w-8 h-8 border-2 border-brand-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
       <div class="space-y-1">
         <h4 class="text-base font-bold text-brand-text-primary">Procesando tu pedido</h4>
@@ -305,7 +307,7 @@
     </div>
 
     <!-- Estado de éxito -->
-    <div *ngIf="step === 'success'" class="p-6 sm:p-8 text-center space-y-6">
+    <div *ngIf="step() === 'success'" class="p-6 sm:p-8 text-center space-y-6">
       <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-200">
         <app-icon name="check" [size]="24"></app-icon>
       </div>
@@ -315,7 +317,7 @@
           ¡Pedido Confirmado!
         </span>
         <h3 class="text-xl font-bold text-brand-text-primary">
-          Ticket #BW-{{ confirmedOrderNumber }}
+          Ticket #{{ confirmedOrderNumber() }}
         </h3>
         <p class="text-xs text-brand-text-secondary max-w-sm mx-auto leading-relaxed">
           Tu comanda ingresó a cocina. Puedes rastrear el estado en Mis Pedidos.
@@ -347,7 +349,7 @@
 
         <div class="flex items-center justify-between pt-2 border-t border-brand-border font-bold">
           <span>Total Pagado:</span>
-          <span class="font-mono text-brand-primary">S/ {{ confirmedTotal.toFixed(2) }}</span>
+          <span class="font-mono text-brand-primary">S/ {{ confirmedTotal().toFixed(2) }}</span>
         </div>
       </div>
 
@@ -361,20 +363,20 @@
     </div>
 
     <!-- Estado de error -->
-    <div *ngIf="step === 'error'" class="p-8 text-center space-y-4">
+    <div *ngIf="step() === 'error'" class="p-8 text-center space-y-4">
       <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 mx-auto flex items-center justify-center border border-rose-200">
         <app-icon name="alert" [size]="24"></app-icon>
       </div>
       <div class="space-y-1">
         <h4 class="text-base font-bold text-brand-text-primary">No se pudo completar el pedido</h4>
         <p class="text-xs text-rose-600 max-w-sm mx-auto leading-relaxed">
-          {{ errorMessage }}
+          {{ errorMessage() }}
         </p>
       </div>
       <div class="pt-2 flex justify-center gap-3">
         <button
           type="button"
-          (click)="step = 'form'"
+          (click)="step.set('form')"
           class="px-4 py-2 bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-semibold rounded-xl transition-colors shadow-sm"
         >
           Reintentar

@@ -98,8 +98,9 @@ export class CartaComponent implements OnInit {
   }
 
   getDishCartQuantity(dishId: number): number {
-    const item = this.cartService.items().find(i => i.productId === dishId);
-    return item ? item.quantity : 0;
+    return this.cartService.items()
+      .filter(i => i.productId === dishId)
+      .reduce((sum, i) => sum + i.quantity, 0);
   }
 
   onQuickAdd(dish: Dish): void {

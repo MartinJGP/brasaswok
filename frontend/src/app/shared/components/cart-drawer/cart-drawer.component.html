@@ -73,7 +73,7 @@
 
             <button
               type="button"
-              (click)="cartService.removeItem(item.productId)"
+              (click)="cartService.removeItem(item.productId, item.notes)"
               class="text-brand-text-muted hover:text-rose-600 p-1 transition-colors"
               title="Eliminar plato"
             >
@@ -85,7 +85,7 @@
             <div class="inline-flex items-center border border-brand-border rounded-lg p-0.5">
               <button
                 type="button"
-                (click)="cartService.updateQuantity(item.productId, -1)"
+                (click)="cartService.updateQuantity(item.productId, -1, item.notes)"
                 class="p-1 text-brand-text-secondary hover:text-brand-primary transition-colors"
                 aria-label="Disminuir cantidad"
               >
@@ -96,7 +96,7 @@
               </span>
               <button
                 type="button"
-                (click)="cartService.updateQuantity(item.productId, 1)"
+                (click)="cartService.updateQuantity(item.productId, 1, item.notes)"
                 class="p-1 text-brand-text-secondary hover:text-brand-primary transition-colors"
                 aria-label="Aumentar cantidad"
               >
@@ -120,7 +120,9 @@
           </div>
           <div class="flex justify-between">
             <span>Costo de Delivery:</span>
-            <span class="font-mono text-brand-text-primary">S/ {{ cartService.deliveryFee().toFixed(2) }}</span>
+            <span class="font-mono font-semibold" [ngClass]="cartService.deliveryFee() === 0 ? 'text-emerald-700' : 'text-brand-text-primary'">
+              {{ cartService.deliveryFee() === 0 ? 'Gratis (S/ 0.00)' : 'S/ ' + cartService.deliveryFee().toFixed(2) }}
+            </span>
           </div>
           <div class="flex justify-between text-sm font-bold text-brand-text-primary pt-2 border-t border-brand-border">
             <span>Total a Pagar:</span>
@@ -197,7 +199,7 @@
 </div>
 
 <app-checkout-modal
-  [isOpen]="showCheckoutModal"
-  (closeEvent)="showCheckoutModal = false"
+  [isOpen]="showCheckoutModal()"
+  (closeEvent)="showCheckoutModal.set(false)"
   (orderCompleted)="onOrderCompleted($event)"
 ></app-checkout-modal>

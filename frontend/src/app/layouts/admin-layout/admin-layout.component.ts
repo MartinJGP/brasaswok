@@ -28,7 +28,8 @@ export class AdminLayoutComponent {
       items: [
         { label: 'Panel General', path: '/admin/dashboard', icon: 'dashboard' },
         { label: 'Cocina en Vivo', path: '/admin/kitchen', icon: 'flame' },
-        { label: 'Pedidos & Comandas', path: '/admin/orders', icon: 'orders' }
+        { label: 'Pedidos & Comandas', path: '/admin/orders', icon: 'orders' },
+        { label: 'Reportes (N:M)', path: '/admin/reports', icon: 'reports' }
       ]
     },
     {

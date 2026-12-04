@@ -64,8 +64,8 @@
               </div>
             </div>
 
-            <!-- Badge Flotante de Garantía -->
-            <div class="absolute -bottom-5 -left-5 bg-brand-surface text-brand-text-primary px-4 py-3 rounded-2xl border border-brand-border shadow-xl flex items-center gap-3">
+            <!-- Badge Flotante de Garantía (ubicado arriba a la derecha sin tapar el texto inferior) -->
+            <div class="absolute -top-5 -right-4 bg-brand-surface text-brand-text-primary px-4 py-3 rounded-2xl border border-brand-border shadow-xl flex items-center gap-3 z-10">
               <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-brand-accent">
                 <app-icon name="flame" [size]="20"></app-icon>
               </div>
@@ -157,6 +157,7 @@
           <img
             [src]="dish.imageUrl"
             [alt]="dish.name"
+            onerror="this.src='https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=80'"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>

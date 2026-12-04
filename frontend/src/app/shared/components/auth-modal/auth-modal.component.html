@@ -1,4 +1,4 @@
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+<div class="fixed inset-0 z-[100] flex items-center justify-center p-4">
   <div
     class="fixed inset-0 bg-brand-secondary/70 backdrop-blur-md transition-opacity"
     (click)="close()"
@@ -6,7 +6,7 @@
   ></div>
 
   <div
-    class="relative w-full max-w-lg bg-brand-surface rounded-3xl shadow-2xl border border-brand-border overflow-hidden z-10 transition-all"
+    class="relative w-full max-w-lg bg-brand-surface rounded-3xl shadow-2xl border border-brand-border overflow-hidden z-10 transition-all max-h-[90vh] overflow-y-auto"
     role="dialog"
     aria-modal="true"
     aria-labelledby="modal-title"
@@ -19,7 +19,7 @@
         </div>
         <div>
           <h3 id="modal-title" class="text-base font-extrabold text-brand-text-primary font-sans leading-tight">
-            {{ activeTab === 'login' ? 'Iniciar Sesión' : 'Crear Cuenta' }}
+            {{ activeTab() === 'login' ? 'Iniciar Sesión' : 'Crear Cuenta' }}
           </h3>
           <p class="text-xs text-brand-text-secondary">Brasas a Wok • Acceso a Pedidos</p>
         </div>
@@ -36,35 +36,35 @@
     </div>
 
     <!-- Pantalla de Éxito Tras Autenticación -->
-    <div *ngIf="isSuccess" class="p-10 text-center space-y-5">
+    <div *ngIf="isSuccess()" class="p-10 text-center space-y-5">
       <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-200 shadow-sm">
         <app-icon name="check" [size]="32"></app-icon>
       </div>
       <div class="space-y-1.5">
         <h3 class="text-xl font-extrabold text-brand-text-primary font-sans">
-          {{ successTitle }}
+          {{ successTitle() }}
         </h3>
         <p class="text-sm text-brand-text-secondary max-w-sm mx-auto leading-relaxed">
-          {{ successMessage }}
+          {{ successMessage() }}
         </p>
       </div>
       <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-stone-100 border border-brand-border text-xs font-semibold text-brand-text-secondary">
         <span class="w-3.5 h-3.5 border-2 border-brand-primary border-t-transparent rounded-full animate-spin"></span>
-        <span>Redirigiendo de forma segura...</span>
+        <span>Ingresando de forma segura...</span>
       </div>
     </div>
 
-    <ng-container *ngIf="!isSuccess">
+    <ng-container *ngIf="!isSuccess()">
       <!-- Selector de Pestañas Mejorado -->
       <div class="px-6 pt-5 pb-2">
         <div class="flex bg-stone-100 p-1.5 rounded-2xl border border-brand-border/60 text-xs sm:text-sm font-bold">
           <button
             type="button"
             (click)="setTab('login')"
-            [class.bg-white]="activeTab === 'login'"
-            [class.text-brand-text-primary]="activeTab === 'login'"
-            [class.shadow-sm]="activeTab === 'login'"
-            [class.text-brand-text-secondary]="activeTab !== 'login'"
+            [class.bg-white]="activeTab() === 'login'"
+            [class.text-brand-text-primary]="activeTab() === 'login'"
+            [class.shadow-sm]="activeTab() === 'login'"
+            [class.text-brand-text-secondary]="activeTab() !== 'login'"
             class="flex-1 py-2.5 rounded-xl transition-all"
           >
             Iniciar Sesión
@@ -72,10 +72,10 @@
           <button
             type="button"
             (click)="setTab('register')"
-            [class.bg-white]="activeTab === 'register'"
-            [class.text-brand-text-primary]="activeTab === 'register'"
-            [class.shadow-sm]="activeTab === 'register'"
-            [class.text-brand-text-secondary]="activeTab !== 'register'"
+            [class.bg-white]="activeTab() === 'register'"
+            [class.text-brand-text-primary]="activeTab() === 'register'"
+            [class.shadow-sm]="activeTab() === 'register'"
+            [class.text-brand-text-secondary]="activeTab() !== 'register'"
             class="flex-1 py-2.5 rounded-xl transition-all"
           >
             Registrarse
@@ -84,21 +84,21 @@
       </div>
 
       <!-- Alerta de Errores y Excepciones con Detalle -->
-      <div class="px-6 pt-3" *ngIf="errorMessage">
+      <div class="px-6 pt-3" *ngIf="errorMessage()">
         <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-800 text-xs sm:text-sm space-y-2">
           <div class="flex items-start gap-2.5">
             <app-icon name="alert" [size]="18" customClass="text-rose-600 shrink-0 mt-0.5"></app-icon>
-            <span class="font-bold leading-snug">{{ errorMessage }}</span>
+            <span class="font-bold leading-snug">{{ errorMessage() }}</span>
           </div>
 
-          <ul *ngIf="errorDetails.length > 0" class="pl-7 list-disc space-y-1 text-xs text-rose-700">
-            <li *ngFor="let det of errorDetails">{{ det }}</li>
+          <ul *ngIf="errorDetails().length > 0" class="pl-7 list-disc space-y-1 text-xs text-rose-700">
+            <li *ngFor="let det of errorDetails()">{{ det }}</li>
           </ul>
         </div>
       </div>
 
       <!-- Formulario Login Espacioso y Accesible -->
-      <form *ngIf="activeTab === 'login'" (ngSubmit)="handleLogin()" class="p-6 space-y-4">
+      <form *ngIf="activeTab() === 'login'" (ngSubmit)="handleLogin()" class="p-6 space-y-4">
         <div>
           <label class="block text-xs sm:text-sm font-bold text-brand-text-primary mb-1.5">
             Usuario o Correo Electrónico
@@ -131,7 +131,7 @@
               <app-icon name="lock" [size]="17"></app-icon>
             </span>
             <input
-              [type]="showPassword ? 'text' : 'password'"
+              [type]="showPassword() ? 'text' : 'password'"
               [(ngModel)]="loginForm.password"
               name="password"
               required
@@ -145,18 +145,18 @@
               class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-brand-text-muted hover:text-brand-text-primary transition-colors"
               title="Mostrar u ocultar contraseña"
             >
-              <app-icon [name]="showPassword ? 'eye-off' : 'eye'" [size]="17"></app-icon>
+              <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="17"></app-icon>
             </button>
           </div>
         </div>
 
         <button
           type="submit"
-          [disabled]="isLoading || !loginForm.username || !loginForm.password"
+          [disabled]="isLoading() || !loginForm.username || !loginForm.password"
           class="w-full mt-2 py-3 px-5 bg-brand-primary hover:bg-brand-primary-hover disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-all shadow-md shadow-brand-primary/20 flex items-center justify-center gap-2 active:scale-98"
         >
-          <span *ngIf="isLoading" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-          <span>{{ isLoading ? 'Comprobando credenciales...' : 'Iniciar Sesión' }}</span>
+          <span *ngIf="isLoading()" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>{{ isLoading() ? 'Comprobando credenciales...' : 'Iniciar Sesión' }}</span>
         </button>
 
         <p class="text-xs text-center text-brand-text-secondary pt-1">
@@ -168,7 +168,7 @@
       </form>
 
       <!-- Formulario Registro Limpio con Validaciones Claras -->
-      <form *ngIf="activeTab === 'register'" (ngSubmit)="handleRegister()" class="p-6 space-y-4">
+      <form *ngIf="activeTab() === 'register'" (ngSubmit)="handleRegister()" class="p-6 space-y-4">
         <div>
           <label class="block text-xs sm:text-sm font-bold text-brand-text-primary mb-1.5">
             Nombre Completo
@@ -265,7 +265,7 @@
               <app-icon name="lock" [size]="17"></app-icon>
             </span>
             <input
-              [type]="showPassword ? 'text' : 'password'"
+              [type]="showPassword() ? 'text' : 'password'"
               [(ngModel)]="registerForm.password"
               name="regPassword"
               required
@@ -278,18 +278,18 @@
               class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-brand-text-muted hover:text-brand-text-primary transition-colors"
               title="Mostrar u ocultar contraseña"
             >
-              <app-icon [name]="showPassword ? 'eye-off' : 'eye'" [size]="17"></app-icon>
+              <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="17"></app-icon>
             </button>
           </div>
         </div>
 
         <button
           type="submit"
-          [disabled]="isLoading || !registerForm.username || !registerForm.email || !registerForm.password || !registerForm.fullName"
+          [disabled]="isLoading() || !registerForm.username || !registerForm.email || !registerForm.password || !registerForm.fullName"
           class="w-full mt-3 py-3 px-5 bg-brand-primary hover:bg-brand-primary-hover disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-all shadow-md shadow-brand-primary/20 flex items-center justify-center gap-2 active:scale-98"
         >
-          <span *ngIf="isLoading" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-          <span>{{ isLoading ? 'Creando cuenta...' : 'Crear Cuenta y Continuar' }}</span>
+          <span *ngIf="isLoading()" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>{{ isLoading() ? 'Creando cuenta...' : 'Crear Cuenta y Continuar' }}</span>
         </button>
 
         <p class="text-xs text-center text-brand-text-secondary pt-1">

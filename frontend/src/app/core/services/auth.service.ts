@@ -57,14 +57,17 @@ export class AuthService {
   }
 
   // cierra sesion activa
-  logout(): void {
+  logout(silent = false): void {
+    const hadSession = this._token() !== null || this._currentUser() !== null;
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(this.TOKEN_KEY);
       localStorage.removeItem(this.USER_KEY);
     }
     this._token.set(null);
     this._currentUser.set(null);
-    this.toastService.info('Has cerrado sesión correctamente.');
+    if (!silent && hadSession) {
+      this.toastService.info('Has cerrado sesión correctamente.');
+    }
   }
 
   // guarda sesion en storage local

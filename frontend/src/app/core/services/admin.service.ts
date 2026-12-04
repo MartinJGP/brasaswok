@@ -59,6 +59,127 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export interface AdminUserCreateRequest {
+  username: string;
+  email: string;
+  password: string;
+  fullName: string;
+  phone?: string;
+  address?: string;
+  role: 'ROLE_ADMIN' | 'ROLE_CUSTOMER';
+  isActive: boolean;
+}
+
+export interface AdminUserUpdateRequest {
+  username: string;
+  email: string;
+  fullName: string;
+  phone?: string;
+  address?: string;
+  role: 'ROLE_ADMIN' | 'ROLE_CUSTOMER';
+  isActive: boolean;
+  password?: string;
+}
+
+export interface ManyToManySummaryStats {
+  totalOrders: number;
+  totalOrderItems: number;
+  totalDistinctProducts: number;
+  totalDistinctCustomers: number;
+  totalUnitsSold: number;
+  totalRevenue: number;
+  averageItemsPerOrder: number;
+}
+
+export interface OrderProductAssociationItem {
+  orderItemId: number;
+  orderId: number;
+  orderNumber: string;
+  orderCreatedAt: string;
+  orderStatus: string;
+  paymentMethod: string;
+  customerId: number;
+  customerName: string;
+  customerUsername: string;
+  productId: number;
+  productName: string;
+  categoryId?: number;
+  categoryName: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+  notes?: string;
+}
+
+export interface ProductOrderSummary {
+  productId: number;
+  productName: string;
+  categoryName: string;
+  ordersCount: number;
+  distinctCustomersCount: number;
+  totalUnits: number;
+  totalRevenue: number;
+  orderNumbers: string[];
+  customerNames: string[];
+}
+
+export interface CustomerDishBreakdown {
+  productId: number;
+  productName: string;
+  categoryName: string;
+  quantity: number;
+  totalRevenue: number;
+}
+
+export interface CustomerProductSummary {
+  customerId: number;
+  customerName: string;
+  customerUsername: string;
+  ordersCount: number;
+  distinctProductsCount: number;
+  totalUnits: number;
+  totalSpent: number;
+  dishesBreakdown: CustomerDishBreakdown[];
+}
+
+export interface ManyToManyReportResponse {
+  summary: ManyToManySummaryStats;
+  associations: OrderProductAssociationItem[];
+  byProduct: ProductOrderSummary[];
+  byCustomer: CustomerProductSummary[];
+}
+
+export interface SalesReportSnapshotRequest {
+  title: string;
+  startDate?: string;
+  endDate?: string;
+  status?: string;
+  categoryId?: number;
+  productId?: number;
+  customerId?: number;
+  excludeCancelled?: boolean;
+  notes?: string;
+}
+
+export interface SalesReportSnapshotResponse {
+  id: number;
+  reportCode: string;
+  title: string;
+  dateFrom?: string;
+  dateTo?: string;
+  statusFilter?: string;
+  categoryName?: string;
+  totalOrders: number;
+  totalDistinctProducts: number;
+  totalUnitsSold: number;
+  totalRevenue: number;
+  notes?: string;
+  generatedByUsername: string;
+  createdAt: string;
+  orderNumbers: string[];
+  productNames: string[];
+}
+
 export interface DashboardStatsResponse {
   todaySales: number;
   activeOrders: number;
@@ -201,9 +322,67 @@ export class AdminService {
     return this.http.get<AdminUser[]>(`${this.baseUrl}/admin/users`);
   }
 
+  // crea un nuevo usuario desde administracion
+  createUser(payload: AdminUserCreateRequest): Observable<AdminUser> {
+    return this.http.post<AdminUser>(`${this.baseUrl}/admin/users`, payload);
+  }
+
+  // actualiza datos completos y rol de un usuario
+  updateUser(userId: number, payload: AdminUserUpdateRequest): Observable<AdminUser> {
+    return this.http.put<AdminUser>(`${this.baseUrl}/admin/users/${userId}`, payload);
+  }
+
+  // cambia el rol de un usuario
+  updateUserRole(userId: number, role: 'ROLE_ADMIN' | 'ROLE_CUSTOMER'): Observable<AdminUser> {
+    return this.http.patch<AdminUser>(`${this.baseUrl}/admin/users/${userId}/role`, { role });
+  }
+
   // alterna estado activo/inactivo de una cuenta de usuario
   toggleUserStatus(userId: number): Observable<AdminUser> {
     return this.http.patch<AdminUser>(`${this.baseUrl}/admin/users/${userId}/toggle-status`, {});
+  }
+
+  // consulta reporte relacional muchos a muchos (orders <-> order_items <-> products)
+  getManyToManyReport(filters?: {
+    startDate?: string;
+    endDate?: string;
+    status?: string;
+    categoryId?: number | null;
+    productId?: number | null;
+    customerId?: number | null;
+    excludeCancelled?: boolean;
+  }): Observable<ManyToManyReportResponse> {
+    const params = new URLSearchParams();
+    if (filters?.startDate) params.set('startDate', filters.startDate);
+    if (filters?.endDate) params.set('endDate', filters.endDate);
+    if (filters?.status && filters.status !== 'TODOS' && filters.status !== 'VALIDOS') {
+      params.set('status', filters.status);
+    }
+    if (filters?.categoryId) params.set('categoryId', String(filters.categoryId));
+    if (filters?.productId) params.set('productId', String(filters.productId));
+    if (filters?.customerId) params.set('customerId', String(filters.customerId));
+    if (filters?.excludeCancelled) params.set('excludeCancelled', 'true');
+
+    const query = params.toString();
+    const url = query
+      ? `${this.baseUrl}/admin/reports/many-to-many?${query}`
+      : `${this.baseUrl}/admin/reports/many-to-many`;
+    return this.http.get<ManyToManyReportResponse>(url);
+  }
+
+  // lista instantaneas guardadas de reportes N:M
+  getSavedReportSnapshots(): Observable<SalesReportSnapshotResponse[]> {
+    return this.http.get<SalesReportSnapshotResponse[]>(`${this.baseUrl}/admin/reports/snapshots`);
+  }
+
+  // guarda un corte de reporte en BD conectado muchos a muchos a pedidos y platos
+  createReportSnapshot(payload: SalesReportSnapshotRequest): Observable<SalesReportSnapshotResponse> {
+    return this.http.post<SalesReportSnapshotResponse>(`${this.baseUrl}/admin/reports/snapshots`, payload);
+  }
+
+  // elimina un corte de reporte guardado
+  deleteReportSnapshot(reportId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/admin/reports/snapshots/${reportId}`);
   }
 
   // obtiene metricas para dashboard general

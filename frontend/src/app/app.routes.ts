@@ -95,6 +95,11 @@ export const routes: Routes = [
         title: 'Gestión de Usuarios | Brasas a Wok'
       },
       {
+        path: 'reports',
+        loadComponent: () => import('./pages/admin/reports/reports.component').then(m => m.AdminReportsComponent),
+        title: 'Reportes Muchos a Muchos | Brasas a Wok'
+      },
+      {
         path: '**',
         redirectTo: 'dashboard'
       }

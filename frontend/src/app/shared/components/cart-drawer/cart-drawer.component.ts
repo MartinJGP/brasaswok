@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IconComponent } from '../icon/icon.component';
 import { CartService } from '../../../core/services/cart.service';
@@ -14,7 +14,7 @@ import { CheckoutModalComponent } from '../checkout-modal/checkout-modal.compone
 export class CartDrawerComponent {
   @Output() requestAuth = new EventEmitter<void>();
 
-  showCheckoutModal = false;
+  readonly showCheckoutModal = signal<boolean>(false);
 
   constructor(
     public readonly cartService: CartService,
@@ -27,12 +27,12 @@ export class CartDrawerComponent {
       this.requestAuth.emit();
       return;
     }
-    this.showCheckoutModal = true;
+    this.showCheckoutModal.set(true);
   }
 
   // finaliza pedido y limpia comanda
   onOrderCompleted(event: any): void {
-    this.showCheckoutModal = false;
+    this.showCheckoutModal.set(false);
     this.cartService.closeDrawer();
   }
 }

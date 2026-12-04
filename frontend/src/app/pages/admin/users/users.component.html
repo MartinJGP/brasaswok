@@ -3,25 +3,36 @@
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-border pb-6">
     <div>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-brand-text-primary font-sans tracking-tight">
-        Gestión de Usuarios & Cuentas
+        Gestión de Usuarios &amp; Cuentas
       </h1>
       <p class="text-sm text-brand-text-secondary mt-1">
-        Supervisión de clientes registrados, roles de acceso y estado de cuentas en el sistema.
+        Visualiza cuentas registradas, edita información de perfil, cambia roles de acceso y habilita o inhabilita cuentas.
       </p>
     </div>
 
-    <button
-      type="button"
-      (click)="loadUsers()"
-      class="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-surface hover:bg-stone-50 border border-brand-border text-brand-text-primary text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm active:scale-95 self-start sm:self-auto"
-    >
-      <app-icon name="trending-up" [size]="16" customClass="text-brand-text-secondary"></app-icon>
-      <span>Actualizar Lista</span>
-    </button>
+    <div class="flex items-center gap-3 self-start sm:self-auto">
+      <button
+        type="button"
+        (click)="loadUsers()"
+        class="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-surface hover:bg-stone-50 border border-brand-border text-brand-text-primary text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm active:scale-95"
+      >
+        <app-icon name="trending-up" [size]="16" customClass="text-brand-text-secondary"></app-icon>
+        <span>Actualizar</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="openCreateModal()"
+        class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-md shadow-brand-primary/25 active:scale-95"
+      >
+        <app-icon name="plus" [size]="17"></app-icon>
+        <span>Nuevo Usuario</span>
+      </button>
+    </div>
   </div>
 
   <!-- Métricas Rápidas de Usuarios -->
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
     <div class="bg-brand-surface rounded-2xl p-5 border border-brand-border shadow-sm flex items-center justify-between">
       <div>
         <span class="text-xs font-bold text-brand-text-muted uppercase tracking-wider block">Total Cuentas</span>
@@ -36,7 +47,7 @@
 
     <div class="bg-brand-surface rounded-2xl p-5 border border-brand-border shadow-sm flex items-center justify-between">
       <div>
-        <span class="text-xs font-bold text-brand-text-muted uppercase tracking-wider block">Clientes Registrados</span>
+        <span class="text-xs font-bold text-brand-text-muted uppercase tracking-wider block">Clientes</span>
         <span class="text-2xl sm:text-3xl font-extrabold text-emerald-600 font-mono mt-1 block">
           {{ totalCustomers() }}
         </span>
@@ -55,6 +66,18 @@
       </div>
       <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600">
         <app-icon name="lock" [size]="20"></app-icon>
+      </div>
+    </div>
+
+    <div class="bg-brand-surface rounded-2xl p-5 border border-brand-border shadow-sm flex items-center justify-between">
+      <div>
+        <span class="text-xs font-bold text-brand-text-muted uppercase tracking-wider block">Cuentas Inhabilitadas</span>
+        <span class="text-2xl sm:text-3xl font-extrabold text-rose-600 font-mono mt-1 block">
+          {{ totalInactive() }}
+        </span>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-600">
+        <app-icon name="alert" [size]="20"></app-icon>
       </div>
     </div>
   </div>
@@ -97,7 +120,7 @@
         >
           <option value="ALL">Todos los Estados</option>
           <option value="ACTIVE">Activos</option>
-          <option value="INACTIVE">Inactivos</option>
+          <option value="INACTIVE">Inhabilitados</option>
         </select>
       </div>
     </div>
@@ -136,83 +159,319 @@
   <div *ngIf="!isLoading() && !errorMessage() && filteredUsers().length > 0" class="bg-brand-surface rounded-2xl border border-brand-border overflow-hidden shadow-sm">
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
-        <thead class="bg-stone-50/80 text-brand-text-muted border-b border-brand-border uppercase font-bold text-xs tracking-wider">
+        <thead class="bg-stone-50/80 text-brand-text-muted border-b border-brand-border uppercase font-bold text-[11px] tracking-wider">
           <tr>
-            <th class="px-6 py-4">Usuario / Cliente</th>
-            <th class="px-6 py-4">Contacto & Despacho</th>
-            <th class="px-6 py-4">Rol de Acceso</th>
-            <th class="px-6 py-4">Estado Cuenta</th>
-            <th class="px-6 py-4">Fecha Registro</th>
-            <th class="px-6 py-4 text-right">Acción</th>
+            <th class="px-3.5 py-3">Usuario</th>
+            <th class="px-3.5 py-3">Contacto &amp; Dirección</th>
+            <th class="px-3.5 py-3">Rol</th>
+            <th class="px-3.5 py-3">Estado</th>
+            <th class="px-3.5 py-3 hidden 2xl:table-cell">Registro</th>
+            <th class="px-3.5 py-3 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-brand-border/60 text-brand-text-primary">
           <tr *ngFor="let user of filteredUsers()" class="hover:bg-stone-50/75 transition-colors">
-            <td class="px-6 py-4">
-              <div class="flex items-center gap-3.5">
+            <td class="px-3.5 py-3">
+              <div class="flex items-center gap-2.5">
                 <div
-                  class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-xs shadow-sm"
+                  class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm shrink-0"
                   [ngClass]="isRoleAdmin(user.role) ? 'bg-purple-100 text-purple-700 border border-purple-200' : 'bg-brand-primary/10 text-brand-primary border border-brand-primary/20'"
                 >
                   {{ getInitials(user.fullName) }}
                 </div>
-                <div>
-                  <span class="font-bold text-sm sm:text-base text-brand-text-primary block leading-tight">
-                    {{ user.fullName }}
-                  </span>
-                  <div class="flex items-center gap-2 mt-0.5 text-xs text-brand-text-secondary">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-xs sm:text-sm text-brand-text-primary leading-tight truncate max-w-[130px]">
+                      {{ user.fullName }}
+                    </span>
+                    <span
+                      *ngIf="isSelf(user)"
+                      class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold uppercase shrink-0"
+                    >
+                      Tú
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1 mt-0.5 text-[11px] text-brand-text-secondary truncate max-w-[175px]">
                     <span class="font-mono text-brand-text-muted">&#64;{{ user.username }}</span>
                     <span>•</span>
-                    <span>{{ user.email }}</span>
+                    <span class="truncate">{{ user.email }}</span>
                   </div>
                 </div>
               </div>
             </td>
 
-            <td class="px-6 py-4 text-xs sm:text-sm text-brand-text-secondary">
-              <span class="block text-brand-text-primary font-medium">{{ user.phone || 'Sin celular' }}</span>
-              <span class="text-xs text-brand-text-muted truncate max-w-xs block mt-0.5">
-                {{ user.address || 'Sin dirección de entrega' }}
+            <td class="px-3.5 py-3 text-xs text-brand-text-secondary">
+              <span class="block text-brand-text-primary font-medium whitespace-nowrap">{{ user.phone || 'Sin celular' }}</span>
+              <span class="text-[11px] text-brand-text-muted truncate max-w-[135px] block mt-0.5">
+                {{ user.address || 'Sin dirección' }}
               </span>
             </td>
 
-            <td class="px-6 py-4">
+            <td class="px-3.5 py-3 whitespace-nowrap">
               <span
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider"
                 [ngClass]="isRoleAdmin(user.role) ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-blue-50 text-blue-700 border border-blue-200'"
               >
-                <app-icon [name]="isRoleAdmin(user.role) ? 'lock' : 'user'" [size]="13"></app-icon>
-                <span>{{ isRoleAdmin(user.role) ? 'Administrador' : 'Cliente' }}</span>
+                <app-icon [name]="isRoleAdmin(user.role) ? 'lock' : 'user'" [size]="11"></app-icon>
+                <span>{{ isRoleAdmin(user.role) ? 'Admin' : 'Cliente' }}</span>
               </span>
             </td>
 
-            <td class="px-6 py-4">
+            <td class="px-3.5 py-3 whitespace-nowrap">
               <span
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider"
                 [ngClass]="user.isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'"
               >
-                <span class="w-2 h-2 rounded-full" [ngClass]="user.isActive ? 'bg-emerald-500' : 'bg-rose-500'"></span>
-                {{ user.isActive ? 'Activo' : 'Suspendido' }}
+                <span class="w-1.5 h-1.5 rounded-full" [ngClass]="user.isActive ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                {{ user.isActive ? 'Activo' : 'Inhabilitado' }}
               </span>
             </td>
 
-            <td class="px-6 py-4 text-xs text-brand-text-muted font-mono">
+            <td class="px-3.5 py-3 text-xs text-brand-text-muted font-mono whitespace-nowrap hidden 2xl:table-cell">
               {{ user.createdAt ? (user.createdAt | date:'mediumDate') : 'Preexistente' }}
             </td>
 
-            <td class="px-6 py-4 text-right">
-              <button
-                type="button"
-                (click)="toggleStatus(user)"
-                class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 shadow-sm"
-                [ngClass]="user.isActive ? 'border-brand-border bg-brand-surface text-brand-text-secondary hover:text-rose-700 hover:border-rose-300 hover:bg-rose-50' : 'border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'"
-              >
-                {{ user.isActive ? 'Suspender' : 'Reactivar' }}
-              </button>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1">
+                <button
+                  type="button"
+                  (click)="openEditModal(user)"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border border-brand-border bg-brand-surface text-brand-text-primary hover:bg-stone-100 hover:border-brand-primary/40 transition-all shadow-sm"
+                  title="Editar datos y rol"
+                >
+                  <app-icon name="edit" [size]="12"></app-icon>
+                  <span>Editar</span>
+                </button>
+
+                <button
+                  type="button"
+                  (click)="requestRoleChange(user)"
+                  [disabled]="isSelf(user)"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold border transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  [ngClass]="isRoleAdmin(user.role) ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100' : 'border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100'"
+                  [title]="isSelf(user) ? 'No puedes cambiar tu propio rol' : 'Cambiar rol de acceso'"
+                >
+                  {{ isRoleAdmin(user.role) ? 'A Cliente' : 'A Admin' }}
+                </button>
+
+                <button
+                  type="button"
+                  (click)="requestToggleStatus(user)"
+                  [disabled]="isSelf(user)"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold border transition-all active:scale-95 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  [ngClass]="user.isActive ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'"
+                  [title]="isSelf(user) ? 'No puedes inhabilitar tu propia sesión' : (user.isActive ? 'Inhabilitar acceso' : 'Reactivar acceso')"
+                >
+                  {{ user.isActive ? 'Inhabilitar' : 'Habilitar' }}
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- Modal Crear / Editar Usuario -->
+  <div *ngIf="showUserModal()" class="fixed inset-0 z-[100] !mt-0 flex items-center justify-center p-4 bg-brand-secondary/70 backdrop-blur-md">
+    <div class="bg-brand-surface rounded-3xl border border-brand-border p-6 sm:p-8 max-w-xl w-full shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-4 border-b border-brand-border">
+        <div>
+          <h3 class="text-lg font-extrabold text-brand-text-primary font-sans">
+            {{ modalMode() === 'create' ? 'Registrar Nuevo Usuario' : 'Editar Usuario & Permisos' }}
+          </h3>
+          <p class="text-xs text-brand-text-secondary mt-0.5">
+            {{ modalMode() === 'create' ? 'Crea una cuenta de comensal o administrador.' : 'Actualiza perfil, rol de acceso o estado de la cuenta.' }}
+          </p>
+        </div>
+        <button (click)="closeUserModal()" class="p-1.5 text-brand-text-muted hover:text-brand-text-primary rounded-xl">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <div *ngIf="modalError()" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2">
+        <app-icon name="alert" [size]="16" customClass="shrink-0 mt-0.5"></app-icon>
+        <span>{{ modalError() }}</span>
+      </div>
+
+      <form (ngSubmit)="handleSaveUser()" class="space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-brand-text-primary mb-1.5">Nombre Completo *</label>
+            <input
+              type="text"
+              [(ngModel)]="userForm.fullName"
+              name="fullName"
+              required
+              placeholder="Ej: Carlos Mendoza"
+              class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary"
+            />
+          </div>
+
+          <div>
+            <label class="block font-bold text-brand-text-primary mb-1.5">Nombre de Usuario *</label>
+            <input
+              type="text"
+              [(ngModel)]="userForm.username"
+              name="username"
+              required
+              placeholder="Ej: carlos_m"
+              class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none font-mono text-brand-text-primary"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-brand-text-primary mb-1.5">Correo Electrónico *</label>
+            <input
+              type="email"
+              [(ngModel)]="userForm.email"
+              name="email"
+              required
+              placeholder="usuario@correo.com"
+              class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary"
+            />
+          </div>
+
+          <div>
+            <label class="block font-bold text-brand-text-primary mb-1.5">Teléfono</label>
+            <input
+              type="tel"
+              [(ngModel)]="userForm.phone"
+              name="phone"
+              placeholder="987654321"
+              class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-brand-text-primary mb-1.5">Dirección de Entrega</label>
+          <input
+            type="text"
+            [(ngModel)]="userForm.address"
+            name="address"
+            placeholder="Av. Javier Prado Este 1234, San Borja"
+            class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-brand-text-primary mb-1.5">Rol de Acceso *</label>
+            <select
+              [(ngModel)]="userForm.role"
+              name="role"
+              [disabled]="editingUserId() !== null && editingUserId() === currentAdminId()"
+              class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary font-semibold disabled:opacity-60"
+            >
+              <option value="ROLE_CUSTOMER">Cliente (ROLE_CUSTOMER)</option>
+              <option value="ROLE_ADMIN">Administrador (ROLE_ADMIN)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-brand-text-primary mb-1.5">Estado de Cuenta</label>
+            <select
+              [(ngModel)]="userForm.isActive"
+              name="isActive"
+              [disabled]="editingUserId() !== null && editingUserId() === currentAdminId()"
+              class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary font-semibold disabled:opacity-60"
+            >
+              <option [ngValue]="true">Activo (Habilitado)</option>
+              <option [ngValue]="false">Inhabilitado (Suspendido)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-brand-text-primary mb-1.5">
+            {{ modalMode() === 'create' ? 'Contraseña Inicial *' : 'Nueva Contraseña (opcional)' }}
+          </label>
+          <input
+            type="password"
+            [(ngModel)]="userForm.password"
+            name="password"
+            [required]="modalMode() === 'create'"
+            [placeholder]="modalMode() === 'create' ? 'Mínimo 6 caracteres' : 'Dejar vacío para conservar la contraseña actual'"
+            class="w-full px-4 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary"
+          />
+        </div>
+
+        <div class="pt-4 border-t border-brand-border flex justify-end gap-3">
+          <button
+            type="button"
+            (click)="closeUserModal()"
+            class="px-5 py-2.5 rounded-xl text-brand-text-secondary hover:bg-stone-100 border border-brand-border transition-colors font-semibold"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="isSaving()"
+            class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primary-hover disabled:opacity-50 text-white font-bold rounded-xl transition-all shadow-md shadow-brand-primary/25 inline-flex items-center gap-2"
+          >
+            <span *ngIf="isSaving()" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <span>{{ modalMode() === 'create' ? 'Crear Usuario' : 'Guardar Cambios' }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmación Rápida (Cambiar Rol o Inhabilitar) -->
+  <div *ngIf="confirmActionUser()" class="fixed inset-0 z-[100] !mt-0 flex items-center justify-center p-4 bg-brand-secondary/70 backdrop-blur-md">
+    <div class="bg-brand-surface rounded-3xl border border-brand-border p-6 max-w-md w-full shadow-2xl space-y-5">
+      <div class="flex items-start gap-3">
+        <div
+          class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+          [ngClass]="confirmActionType() === 'toggleStatus' && confirmActionUser()!.isActive ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-700'"
+        >
+          <app-icon [name]="confirmActionType() === 'changeRole' ? 'lock' : 'alert'" [size]="20"></app-icon>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-brand-text-primary">
+            <ng-container *ngIf="confirmActionType() === 'toggleStatus'">
+              {{ confirmActionUser()!.isActive ? '¿Inhabilitar cuenta de usuario?' : '¿Reactivar cuenta de usuario?' }}
+            </ng-container>
+            <ng-container *ngIf="confirmActionType() === 'changeRole'">
+              ¿Cambiar rol de acceso?
+            </ng-container>
+          </h3>
+          <p class="text-xs text-brand-text-secondary mt-1 leading-relaxed">
+            <ng-container *ngIf="confirmActionType() === 'toggleStatus'">
+              {{ confirmActionUser()!.isActive
+                ? 'La cuenta de "' + confirmActionUser()!.fullName + '" (@' + confirmActionUser()!.username + ') será suspendida e impedirá su inicio de sesión.'
+                : 'La cuenta de "' + confirmActionUser()!.fullName + '" (@' + confirmActionUser()!.username + ') volverá a estar habilitada para operar.' }}
+            </ng-container>
+            <ng-container *ngIf="confirmActionType() === 'changeRole'">
+              El usuario <strong>{{ confirmActionUser()!.fullName }}</strong> (&#64;{{ confirmActionUser()!.username }}) pasará a tener el rol de
+              <strong>{{ targetNewRole() === 'ROLE_ADMIN' ? 'Administrador (ROLE_ADMIN)' : 'Cliente (ROLE_CUSTOMER)' }}</strong>.
+            </ng-container>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2 border-t border-brand-border">
+        <button
+          type="button"
+          (click)="cancelConfirmAction()"
+          [disabled]="isProcessingAction()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-brand-text-secondary hover:bg-stone-100 border border-brand-border transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="executeConfirmAction()"
+          [disabled]="isProcessingAction()"
+          class="px-5 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-sm disabled:opacity-50"
+          [ngClass]="confirmActionType() === 'toggleStatus' && confirmActionUser()!.isActive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-primary hover:bg-brand-primary-hover'"
+        >
+          {{ isProcessingAction() ? 'Procesando...' : 'Confirmar' }}
+        </button>
+      </div>
     </div>
   </div>
 </div>

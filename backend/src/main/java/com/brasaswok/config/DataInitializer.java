@@ -10,17 +10,24 @@ import com.brasaswok.model.PaymentMethod;
 import com.brasaswok.model.PaymentStatus;
 import com.brasaswok.model.Product;
 import com.brasaswok.model.Role;
+import com.brasaswok.model.SalesReport;
 import com.brasaswok.model.User;
 import com.brasaswok.repository.CategoryRepository;
+import com.brasaswok.repository.OrderItemRepository;
 import com.brasaswok.repository.OrderRepository;
 import com.brasaswok.repository.ProductRepository;
+import com.brasaswok.repository.SalesReportRepository;
 import com.brasaswok.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -29,17 +36,23 @@ public class DataInitializer implements CommandLineRunner {
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final SalesReportRepository salesReportRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
                            CategoryRepository categoryRepository,
                            ProductRepository productRepository,
                            OrderRepository orderRepository,
+                           OrderItemRepository orderItemRepository,
+                           SalesReportRepository salesReportRepository,
                            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.salesReportRepository = salesReportRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -160,6 +173,41 @@ public class DataInitializer implements CommandLineRunner {
                 order4.addStatusLog(new OrderStatusLog(order4, OrderStatus.EN_COCINA, OrderStatus.EN_CAMINO, admin, "Despachado"));
                 order4.addStatusLog(new OrderStatusLog(order4, OrderStatus.EN_CAMINO, OrderStatus.ENTREGADO, admin, "Entregado con éxito"));
                 orderRepository.save(order4);
+            }
+        }
+
+        if (salesReportRepository.count() == 0) {
+            List<OrderItem> allItems = orderItemRepository.findAllWithOrderCustomerAndProduct();
+            if (!allItems.isEmpty()) {
+                Set<Order> orders = allItems.stream()
+                        .map(OrderItem::getOrder)
+                        .collect(Collectors.toCollection(LinkedHashSet::new));
+                Set<Product> products = allItems.stream()
+                        .map(OrderItem::getProduct)
+                        .collect(Collectors.toCollection(LinkedHashSet::new));
+                long totalUnits = allItems.stream()
+                        .mapToLong(oi -> oi.getQuantity() != null ? oi.getQuantity() : 0)
+                        .sum();
+                BigDecimal totalRevenue = allItems.stream()
+                        .map(OrderItem::getSubtotal)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                SalesReport initialReport = new SalesReport();
+                initialReport.setReportCode("REP-INICIAL-0001");
+                initialReport.setTitle("Consolidado General de Ventas N:M (Pedidos ↔ Platos)");
+                initialReport.setDateFrom(LocalDate.now().minusDays(7));
+                initialReport.setDateTo(LocalDate.now());
+                initialReport.setStatusFilter("TODOS");
+                initialReport.setCategoryName("Todas");
+                initialReport.setTotalOrders(orders.size());
+                initialReport.setTotalDistinctProducts(products.size());
+                initialReport.setTotalUnitsSold(totalUnits);
+                initialReport.setTotalRevenue(totalRevenue);
+                initialReport.setNotes("Reporte inicial generado automáticamente reflejando las relaciones N:M en base de datos.");
+                initialReport.setGeneratedBy(admin);
+                initialReport.setOrders(orders);
+                initialReport.setProducts(products);
+                salesReportRepository.save(initialReport);
             }
         }
     }

@@ -1,10 +1,11 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { IconComponent } from '../icon/icon.component';
 import { CartService } from '../../../core/services/cart.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { environment } from '../../../../environments/environment';
 
 export type PaymentMethodType = 'TARJETA' | 'YAPE_PLIN' | 'EFECTIVO' | 'TRANSFERENCIA';
@@ -16,16 +17,19 @@ export type PaymentMethodType = 'TARJETA' | 'YAPE_PLIN' | 'EFECTIVO' | 'TRANSFER
   templateUrl: './checkout-modal.component.html'
 })
 export class CheckoutModalComponent {
-  private _isOpen = false;
+  readonly isOpenSignal = signal<boolean>(false);
+
   @Input()
   set isOpen(value: boolean) {
-    this._isOpen = value;
+    this.isOpenSignal.set(value);
     if (value) {
+      this.step.set('form');
+      this.errorMessage.set('');
       this.populateUserDetails();
     }
   }
   get isOpen(): boolean {
-    return this._isOpen;
+    return this.isOpenSignal();
   }
 
   @Output() closeEvent = new EventEmitter<void>();
@@ -33,11 +37,12 @@ export class CheckoutModalComponent {
 
   readonly cartService = inject(CartService);
   readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
   private readonly http = inject(HttpClient);
 
-  step: 'form' | 'processing' | 'success' | 'error' = 'form';
+  readonly step = signal<'form' | 'processing' | 'success' | 'error'>('form');
   selectedMethod: PaymentMethodType = 'TARJETA';
-  errorMessage = '';
+  readonly errorMessage = signal<string>('');
 
   deliveryAddress = '';
   deliveryPhone = '';
@@ -52,8 +57,8 @@ export class CheckoutModalComponent {
   cashAmount = 100;
   transferRef = 'OP-948102';
 
-  confirmedOrderNumber = '';
-  confirmedTotal = 0;
+  readonly confirmedOrderNumber = signal<string>('');
+  readonly confirmedTotal = signal<number>(0);
 
   // asigna datos por defecto del usuario autenticado
   populateUserDetails(): void {
@@ -71,16 +76,16 @@ export class CheckoutModalComponent {
 
   // procesa comanda y pago en el backend
   processCheckout(): void {
-    this.errorMessage = '';
+    this.errorMessage.set('');
 
     if (this.authService.isAdmin()) {
-      this.step = 'error';
-      this.errorMessage = 'Los pedidos de delivery solo pueden ser realizados por clientes. Tu cuenta tiene rol de Administrador.';
+      this.step.set('error');
+      this.errorMessage.set('Los pedidos de delivery solo pueden ser realizados por clientes. Tu cuenta tiene rol de Administrador.');
       return;
     }
 
-    this.step = 'processing';
-    this.confirmedTotal = this.cartService.total();
+    this.step.set('processing');
+    this.confirmedTotal.set(this.cartService.total());
 
     const orderPayload = {
       deliveryAddress: this.deliveryAddress,
@@ -97,7 +102,10 @@ export class CheckoutModalComponent {
     this.http.post<any>(`${environment.apiUrl}/orders`, orderPayload).subscribe({
       next: (createdOrder) => {
         if (createdOrder?.orderNumber) {
-          this.confirmedOrderNumber = createdOrder.orderNumber;
+          this.confirmedOrderNumber.set(createdOrder.orderNumber);
+        }
+        if (createdOrder?.totalAmount !== undefined && createdOrder?.totalAmount !== null) {
+          this.confirmedTotal.set(Number(createdOrder.totalAmount));
         }
 
         const paymentPayload = {
@@ -112,14 +120,14 @@ export class CheckoutModalComponent {
             this.handleSuccess();
           },
           error: (payErr) => {
-            this.step = 'error';
-            this.errorMessage = payErr?.error?.message || 'El pedido fue creado pero falló el registro del pago simulado.';
+            this.step.set('error');
+            this.errorMessage.set(payErr?.error?.message || 'El pedido fue creado pero falló el registro del pago simulado.');
           }
         });
       },
       error: (ordErr) => {
-        this.step = 'error';
-        this.errorMessage = ordErr?.error?.message || 'No se pudo registrar la comanda en el servidor. Verifica tu conexión.';
+        this.step.set('error');
+        this.errorMessage.set(ordErr?.error?.message || 'No se pudo registrar la comanda en el servidor. Verifica tu conexión.');
       }
     });
   }
@@ -138,26 +146,27 @@ export class CheckoutModalComponent {
     }
   }
 
-  // completa pedido y limpia carrito
+  // completa pedido y limpia carrito manteniendo abierta la confirmacion
   private handleSuccess(): void {
-    this.step = 'success';
+    this.step.set('success');
     this.cartService.clearCart();
-    this.orderCompleted.emit({
-      orderNumber: this.confirmedOrderNumber,
-      total: this.confirmedTotal,
-      method: this.selectedMethod
-    });
+    this.toastService.success(`¡Pedido #${this.confirmedOrderNumber()} confirmado exitosamente!`);
   }
 
   // resetea estado y cierra modal
   close(): void {
-    this.step = 'form';
-    this.errorMessage = '';
+    this.step.set('form');
+    this.errorMessage.set('');
     this.closeEvent.emit();
   }
 
-  // finaliza flujo de compra
+  // finaliza flujo de compra tras revisar confirmacion
   finish(): void {
+    this.orderCompleted.emit({
+      orderNumber: this.confirmedOrderNumber(),
+      total: this.confirmedTotal(),
+      method: this.selectedMethod
+    });
     this.close();
     this.cartService.closeDrawer();
   }

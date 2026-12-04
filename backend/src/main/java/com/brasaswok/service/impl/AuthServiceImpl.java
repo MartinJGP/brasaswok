@@ -70,7 +70,8 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("Email is already in use");
         }
 
-        Role role = registerRequest.getRole() != null ? registerRequest.getRole() : Role.ROLE_CUSTOMER;
+        // El registro público siempre asigna el rol de cliente para prevenir escalación de privilegios
+        Role role = Role.ROLE_CUSTOMER;
 
         User user = new User(
                 registerRequest.getUsername(),

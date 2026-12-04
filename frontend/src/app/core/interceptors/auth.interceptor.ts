@@ -18,12 +18,17 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     });
   }
 
+  const isAuthEndpoint =
+    req.url.includes('/api/auth/login') || req.url.includes('/api/auth/register');
+
   return next(cloned).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 403) {
-        router.navigate(['/forbidden']);
-      } else if (error.status === 401) {
-        authService.logout();
+      if (!isAuthEndpoint) {
+        if (error.status === 403) {
+          router.navigate(['/forbidden']);
+        } else if (error.status === 401) {
+          authService.logout(true);
+        }
       }
       return throwError(() => error);
     })

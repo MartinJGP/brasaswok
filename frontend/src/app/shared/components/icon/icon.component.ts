@@ -36,7 +36,9 @@ export type IconName =
   | 'lock'
   | 'mail'
   | 'eye'
-  | 'eye-off';
+  | 'eye-off'
+  | 'download'
+  | 'save';
 
 @Component({
   selector: 'app-icon',

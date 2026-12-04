@@ -50,7 +50,7 @@
         </a>
       </nav>
 
-      <div class="hidden lg:flex items-center gap-3">
+      <div class="hidden md:flex items-center gap-2 lg:gap-3">
         <button
           *ngIf="!authService.isAdmin()"
           type="button"
@@ -131,49 +131,49 @@
         <button
           type="button"
           class="p-2 rounded-lg text-white/80 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand-primary"
-          (click)="isMobileMenuOpen = !isMobileMenuOpen"
+          (click)="isMobileMenuOpen.set(!isMobileMenuOpen())"
           aria-label="Abrir menú de navegación"
         >
-          <app-icon [name]="isMobileMenuOpen ? 'x' : 'menu-toggle'" [size]="22"></app-icon>
+          <app-icon [name]="isMobileMenuOpen() ? 'x' : 'menu-toggle'" [size]="22"></app-icon>
         </button>
       </div>
     </div>
 
     <div
-      *ngIf="isMobileMenuOpen"
+      *ngIf="isMobileMenuOpen()"
       class="md:hidden border-t border-white/10 bg-brand-secondary px-4 py-4 space-y-2 text-xs"
     >
       <a
         routerLink="/"
-        (click)="isMobileMenuOpen = false"
+        (click)="isMobileMenuOpen.set(false)"
         class="block py-2 font-medium text-white/80 hover:text-white"
       >
         Inicio
       </a>
       <a
         routerLink="/carta"
-        (click)="isMobileMenuOpen = false"
+        (click)="isMobileMenuOpen.set(false)"
         class="block py-2 font-medium text-white/80 hover:text-white"
       >
         La Carta
       </a>
       <a
         routerLink="/horarios"
-        (click)="isMobileMenuOpen = false"
+        (click)="isMobileMenuOpen.set(false)"
         class="block py-2 font-medium text-white/80 hover:text-white"
       >
         Horarios
       </a>
       <a
         routerLink="/sedes"
-        (click)="isMobileMenuOpen = false"
+        (click)="isMobileMenuOpen.set(false)"
         class="block py-2 font-medium text-white/80 hover:text-white"
       >
         Sedes & Zonas
       </a>
       <a
         routerLink="/mis-pedidos"
-        (click)="isMobileMenuOpen = false"
+        (click)="isMobileMenuOpen.set(false)"
         class="block py-2 font-medium text-white/80 hover:text-white"
       >
         Mis Pedidos
@@ -189,7 +189,7 @@
         <ng-template #mobileLoginTpl>
           <button
             type="button"
-            (click)="openAuthModal(); isMobileMenuOpen = false"
+            (click)="openAuthModal(); isMobileMenuOpen.set(false)"
             class="w-full text-center py-2 bg-white/10 text-white font-semibold rounded-lg"
           >
             Iniciar Sesión / Registro
@@ -198,7 +198,7 @@
 
         <a
           routerLink="/admin/dashboard"
-          (click)="isMobileMenuOpen = false"
+          (click)="isMobileMenuOpen.set(false)"
           class="w-full text-center py-2 text-white/40 hover:text-white font-medium"
         >
           Acceso Panel Admin →
@@ -269,5 +269,5 @@
   </footer>
 
   <app-cart-drawer (requestAuth)="openAuthModal()"></app-cart-drawer>
-  <app-auth-modal *ngIf="showAuthModal" (closeEvent)="closeAuthModal()"></app-auth-modal>
+  <app-auth-modal *ngIf="showAuthModal()" (closeEvent)="closeAuthModal()"></app-auth-modal>
 </div>

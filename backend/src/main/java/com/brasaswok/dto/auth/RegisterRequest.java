@@ -22,8 +22,10 @@ public class RegisterRequest {
     @NotBlank(message = "Full name is required")
     private String fullName;
 
+    @Size(max = 20, message = "Phone must not exceed 20 characters")
     private String phone;
 
+    @Size(max = 255, message = "Address must not exceed 255 characters")
     private String address;
 
     private Role role;

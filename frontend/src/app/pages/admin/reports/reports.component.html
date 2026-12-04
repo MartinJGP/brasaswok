@@ -1,0 +1,556 @@
+<div class="space-y-8 max-w-7xl mx-auto">
+  <!-- Encabezado -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-brand-border pb-6">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-primary/10 text-brand-primary text-xs font-bold uppercase tracking-wider mb-2">
+        <app-icon name="reports" [size]="14"></app-icon>
+        <span>Analítica Relacional de Base de Datos</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-brand-text-primary font-sans tracking-tight">
+        Reporte Muchos a Muchos (Pedidos ↔ Platos)
+      </h1>
+      <p class="text-sm text-brand-text-secondary mt-1">
+        Cruce directo sobre la tabla asociativa <code class="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded">order_items</code>
+        y persistencia histórica <code class="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded">@ManyToMany</code> en
+        <code class="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded">sales_reports</code>.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        (click)="exportToCsv()"
+        [disabled]="isLoading() || filteredAssociations().length === 0"
+        class="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-surface hover:bg-stone-50 border border-brand-border text-brand-text-primary text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm disabled:opacity-50"
+      >
+        <app-icon name="download" [size]="16"></app-icon>
+        <span>Exportar CSV</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="openSaveSnapshotModal()"
+        [disabled]="isLoading()"
+        class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-md shadow-brand-primary/25 active:scale-95 disabled:opacity-50"
+      >
+        <app-icon name="save" [size]="16"></app-icon>
+        <span>Guardar Corte en BD</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Panel de Filtros SQL / JPQL -->
+  <div class="bg-brand-surface p-5 rounded-2xl border border-brand-border shadow-sm space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-text-muted mb-1">Desde</label>
+        <input
+          type="date"
+          [(ngModel)]="filterStartDate"
+          class="w-full px-3 py-2 text-xs sm:text-sm bg-stone-50 border border-brand-border rounded-xl text-brand-text-primary focus:bg-white focus:border-brand-primary focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-text-muted mb-1">Hasta</label>
+        <input
+          type="date"
+          [(ngModel)]="filterEndDate"
+          class="w-full px-3 py-2 text-xs sm:text-sm bg-stone-50 border border-brand-border rounded-xl text-brand-text-primary focus:bg-white focus:border-brand-primary focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-text-muted mb-1">Estado Pedido</label>
+        <select
+          [(ngModel)]="filterStatus"
+          class="w-full px-3 py-2 text-xs sm:text-sm bg-stone-50 border border-brand-border rounded-xl text-brand-text-primary focus:bg-white focus:border-brand-primary focus:outline-none"
+        >
+          <option value="VALIDOS">Válidos (Sin Cancelados)</option>
+          <option value="TODOS">Todos (Incl. Cancelados)</option>
+          <option value="PENDIENTE">Pendiente</option>
+          <option value="EN_COCINA">En Cocina</option>
+          <option value="EN_CAMINO">En Camino</option>
+          <option value="ENTREGADO">Entregado</option>
+          <option value="CANCELADO">Solo Cancelados</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-text-muted mb-1">Categoría</label>
+        <select
+          [(ngModel)]="filterCategoryId"
+          class="w-full px-3 py-2 text-xs sm:text-sm bg-stone-50 border border-brand-border rounded-xl text-brand-text-primary focus:bg-white focus:border-brand-primary focus:outline-none"
+        >
+          <option value="ALL">Todas las Categorías</option>
+          <option *ngFor="let cat of categories()" [ngValue]="cat.id">{{ cat.name }}</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-text-muted mb-1">Plato Específico</label>
+        <select
+          [(ngModel)]="filterProductId"
+          class="w-full px-3 py-2 text-xs sm:text-sm bg-stone-50 border border-brand-border rounded-xl text-brand-text-primary focus:bg-white focus:border-brand-primary focus:outline-none"
+        >
+          <option value="ALL">Todos los Platos</option>
+          <option *ngFor="let prod of products()" [ngValue]="prod.id">{{ prod.name }}</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-text-muted mb-1">Cliente</label>
+        <select
+          [(ngModel)]="filterCustomerId"
+          class="w-full px-3 py-2 text-xs sm:text-sm bg-stone-50 border border-brand-border rounded-xl text-brand-text-primary focus:bg-white focus:border-brand-primary focus:outline-none"
+        >
+          <option value="ALL">Todos los Clientes</option>
+          <option *ngFor="let u of users()" [ngValue]="u.id">{{ u.fullName }} (&#64;{{ u.username }})</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-brand-border/60">
+      <div class="relative w-full sm:w-80">
+        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-brand-text-muted pointer-events-none">
+          <app-icon name="search" [size]="16"></app-icon>
+        </span>
+        <input
+          type="text"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+          placeholder="Filtrar resultados por ticket, plato o cliente..."
+          class="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-stone-50 border border-brand-border rounded-xl text-brand-text-primary placeholder-brand-text-muted focus:bg-white focus:border-brand-primary focus:outline-none"
+        />
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button
+          type="button"
+          (click)="resetFilters()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-brand-text-secondary hover:bg-stone-100 border border-brand-border transition-colors"
+        >
+          Limpiar Filtros
+        </button>
+        <button
+          type="button"
+          (click)="applyFilters()"
+          class="px-5 py-2 bg-brand-secondary hover:bg-black text-white text-xs font-bold rounded-xl transition-all shadow-sm"
+        >
+          Consultar Base de Datos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjetas KPI del Reporte -->
+  <div *ngIf="!isLoading() && !errorMessage() && reportData()" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="bg-brand-surface rounded-2xl p-5 border border-brand-border shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-brand-text-muted block">Pedidos (orders)</span>
+      <span class="text-2xl font-extrabold text-brand-text-primary font-mono mt-1 block">
+        {{ reportData()!.summary.totalOrders }}
+      </span>
+      <span class="text-[11px] text-brand-text-secondary">Órdenes asociadas</span>
+    </div>
+
+    <div class="bg-brand-surface rounded-2xl p-5 border border-brand-border shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-brand-text-muted block">Cruces (order_items)</span>
+      <span class="text-2xl font-extrabold text-brand-primary font-mono mt-1 block">
+        {{ reportData()!.summary.totalOrderItems }}
+      </span>
+      <span class="text-[11px] text-brand-text-secondary">{{ reportData()!.summary.totalUnitsSold }} unidades vendidas</span>
+    </div>
+
+    <div class="bg-brand-surface rounded-2xl p-5 border border-brand-border shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-brand-text-muted block">Platos (products)</span>
+      <span class="text-2xl font-extrabold text-brand-accent font-mono mt-1 block">
+        {{ reportData()!.summary.totalDistinctProducts }}
+      </span>
+      <span class="text-[11px] text-brand-text-secondary">Prom. {{ reportData()!.summary.averageItemsPerOrder }} platos/pedido</span>
+    </div>
+
+    <div class="bg-brand-surface rounded-2xl p-5 border border-brand-border shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-brand-text-muted block">Clientes (users)</span>
+      <span class="text-2xl font-extrabold text-blue-600 font-mono mt-1 block">
+        {{ reportData()!.summary.totalDistinctCustomers }}
+      </span>
+      <span class="text-[11px] text-brand-text-secondary">Comensales participantes</span>
+    </div>
+
+    <div class="bg-brand-surface rounded-2xl p-5 border border-emerald-200 bg-emerald-50/40 shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 block">Facturación N:M</span>
+      <span class="text-2xl font-extrabold text-emerald-700 font-mono mt-1 block">
+        S/ {{ Number(reportData()!.summary.totalRevenue).toFixed(2) }}
+      </span>
+      <span class="text-[11px] text-emerald-600 font-medium">Suma histórica de líneas</span>
+    </div>
+  </div>
+
+  <!-- Estado Carga / Error -->
+  <div *ngIf="isLoading()" class="p-16 text-center bg-brand-surface rounded-3xl border border-brand-border space-y-3">
+    <div class="w-8 h-8 mx-auto rounded-full border-3 border-brand-primary border-t-transparent animate-spin"></div>
+    <p class="text-sm text-brand-text-secondary">Consultando relaciones N:M en la base de datos...</p>
+  </div>
+
+  <div *ngIf="errorMessage()" class="p-6 bg-rose-50 border border-rose-200 rounded-2xl text-center space-y-3">
+    <p class="text-sm font-semibold text-rose-700">{{ errorMessage() }}</p>
+    <button
+      type="button"
+      (click)="applyFilters()"
+      class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold rounded-xl"
+    >
+      Reintentar
+    </button>
+  </div>
+
+  <!-- Navegación por Pestañas de Vista Relacional -->
+  <div *ngIf="!isLoading() && !errorMessage()" class="space-y-5">
+    <div class="flex flex-wrap items-center gap-2 border-b border-brand-border pb-3">
+      <button
+        type="button"
+        (click)="activeTab.set('associations')"
+        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all"
+        [ngClass]="activeTab() === 'associations' ? 'bg-brand-primary text-white shadow-sm' : 'bg-brand-surface border border-brand-border text-brand-text-secondary hover:text-brand-text-primary'"
+      >
+        Tabla Puente N:M ({{ filteredAssociations().length }})
+      </button>
+
+      <button
+        type="button"
+        (click)="activeTab.set('byProduct')"
+        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all"
+        [ngClass]="activeTab() === 'byProduct' ? 'bg-brand-primary text-white shadow-sm' : 'bg-brand-surface border border-brand-border text-brand-text-secondary hover:text-brand-text-primary'"
+      >
+        Por Plato → N Pedidos ({{ filteredByProduct().length }})
+      </button>
+
+      <button
+        type="button"
+        (click)="activeTab.set('byCustomer')"
+        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all"
+        [ngClass]="activeTab() === 'byCustomer' ? 'bg-brand-primary text-white shadow-sm' : 'bg-brand-surface border border-brand-border text-brand-text-secondary hover:text-brand-text-primary'"
+      >
+        Por Cliente ↔ Platos ({{ filteredByCustomer().length }})
+      </button>
+
+      <button
+        type="button"
+        (click)="activeTab.set('snapshots')"
+        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all"
+        [ngClass]="activeTab() === 'snapshots' ? 'bg-brand-secondary text-white shadow-sm' : 'bg-brand-surface border border-brand-border text-brand-text-secondary hover:text-brand-text-primary'"
+      >
+        Reportes Guardados en BD ({{ snapshots().length }})
+      </button>
+    </div>
+
+    <!-- TAB 1: CRUCE ASOCIATIVO DIRECTO (order_items) -->
+    <div *ngIf="activeTab() === 'associations'" class="bg-brand-surface rounded-2xl border border-brand-border overflow-hidden shadow-sm">
+      <div *ngIf="filteredAssociations().length === 0" class="p-12 text-center text-sm text-brand-text-secondary">
+        No hay relaciones pedido-producto para los filtros seleccionados.
+      </div>
+
+      <div *ngIf="filteredAssociations().length > 0" class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-stone-50/90 text-brand-text-muted border-b border-brand-border uppercase font-bold text-xs tracking-wider">
+            <tr>
+              <th class="px-5 py-3.5">Pedido (FK)</th>
+              <th class="px-5 py-3.5">Cliente</th>
+              <th class="px-5 py-3.5">Plato (FK) &amp; Categoría</th>
+              <th class="px-5 py-3.5">Estado</th>
+              <th class="px-5 py-3.5 text-center">Cant.</th>
+              <th class="px-5 py-3.5 text-right">P. Unit.</th>
+              <th class="px-5 py-3.5 text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-brand-border/60 text-brand-text-primary">
+            <tr *ngFor="let row of filteredAssociations()" class="hover:bg-stone-50/75 transition-colors">
+              <td class="px-5 py-3.5">
+                <span class="font-mono font-bold text-brand-text-primary block">#{{ row.orderNumber }}</span>
+                <span class="text-[11px] text-brand-text-muted">{{ row.orderCreatedAt | date:'short' }}</span>
+              </td>
+
+              <td class="px-5 py-3.5">
+                <span class="font-semibold text-brand-text-primary block">{{ row.customerName }}</span>
+                <span class="text-xs font-mono text-brand-text-muted">&#64;{{ row.customerUsername }}</span>
+              </td>
+
+              <td class="px-5 py-3.5">
+                <span class="font-bold text-brand-text-primary block">{{ row.productName }}</span>
+                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-stone-100 text-[11px] font-semibold text-brand-text-secondary">
+                  {{ row.categoryName }}
+                </span>
+              </td>
+
+              <td class="px-5 py-3.5">
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase" [ngClass]="getStatusBadgeClass(row.orderStatus)">
+                  {{ row.orderStatus }}
+                </span>
+              </td>
+
+              <td class="px-5 py-3.5 text-center font-mono font-bold text-brand-primary">
+                {{ row.quantity }}
+              </td>
+
+              <td class="px-5 py-3.5 text-right font-mono text-xs text-brand-text-secondary">
+                S/ {{ Number(row.unitPrice).toFixed(2) }}
+              </td>
+
+              <td class="px-5 py-3.5 text-right font-mono font-bold text-brand-text-primary">
+                S/ {{ Number(row.subtotal).toFixed(2) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: POR PLATO -> N PEDIDOS Y CLIENTES -->
+    <div *ngIf="activeTab() === 'byProduct'" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div *ngIf="filteredByProduct().length === 0" class="md:col-span-2 p-12 text-center bg-brand-surface rounded-2xl border border-brand-border text-sm text-brand-text-secondary">
+        Sin platos coincidentes con los filtros aplicados.
+      </div>
+
+      <article
+        *ngFor="let prod of filteredByProduct()"
+        class="bg-brand-surface rounded-2xl border border-brand-border p-5 shadow-sm flex flex-col justify-between space-y-4"
+      >
+        <div class="flex items-start justify-between gap-3 border-b border-brand-border pb-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-primary">{{ prod.categoryName }}</span>
+            <h3 class="text-base font-extrabold text-brand-text-primary mt-0.5">{{ prod.productName }}</h3>
+          </div>
+          <span class="font-mono text-lg font-extrabold text-emerald-700">
+            S/ {{ Number(prod.totalRevenue).toFixed(2) }}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="p-2.5 rounded-xl bg-stone-50 border border-brand-border">
+            <span class="text-[10px] font-bold uppercase text-brand-text-muted block">Pedidos</span>
+            <span class="text-base font-extrabold font-mono text-brand-text-primary">{{ prod.ordersCount }}</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-stone-50 border border-brand-border">
+            <span class="text-[10px] font-bold uppercase text-brand-text-muted block">Clientes</span>
+            <span class="text-base font-extrabold font-mono text-blue-600">{{ prod.distinctCustomersCount }}</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-stone-50 border border-brand-border">
+            <span class="text-[10px] font-bold uppercase text-brand-text-muted block">Unidades</span>
+            <span class="text-base font-extrabold font-mono text-brand-primary">{{ prod.totalUnits }}</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-text-muted block">
+            Pedidos donde aparece ({{ prod.orderNumbers.length }}):
+          </span>
+          <div class="flex flex-wrap gap-1.5">
+            <span
+              *ngFor="let ordNum of prod.orderNumbers.slice(0, 8)"
+              class="px-2 py-0.5 rounded-md bg-brand-primary/10 text-brand-primary font-mono text-xs font-bold"
+            >
+              #{{ ordNum }}
+            </span>
+            <button
+              *ngIf="prod.orderNumbers.length > 8"
+              type="button"
+              (click)="selectedProductOrders.set(prod)"
+              class="px-2 py-0.5 rounded-md bg-stone-100 text-brand-text-secondary text-xs font-bold hover:bg-stone-200"
+            >
+              +{{ prod.orderNumbers.length - 8 }} más
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- TAB 3: POR CLIENTE <-> PLATOS -->
+    <div *ngIf="activeTab() === 'byCustomer'" class="space-y-4">
+      <div *ngIf="filteredByCustomer().length === 0" class="p-12 text-center bg-brand-surface rounded-2xl border border-brand-border text-sm text-brand-text-secondary">
+        Sin clientes coincidentes con los filtros aplicados.
+      </div>
+
+      <article
+        *ngFor="let cust of filteredByCustomer()"
+        class="bg-brand-surface rounded-2xl border border-brand-border p-5 shadow-sm space-y-4"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-border pb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-brand-text-primary">{{ cust.customerName }}</h3>
+            <span class="text-xs font-mono text-brand-text-muted">&#64;{{ cust.customerUsername }}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="px-3 py-1 rounded-full bg-stone-100 font-semibold text-brand-text-primary">
+              {{ cust.ordersCount }} pedidos
+            </span>
+            <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">
+              {{ cust.distinctProductsCount }} platos distintos ({{ cust.totalUnits }} uds.)
+            </span>
+            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-mono font-bold">
+              Total: S/ {{ Number(cust.totalSpent).toFixed(2) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div
+            *ngFor="let dish of cust.dishesBreakdown"
+            class="p-3 rounded-xl bg-stone-50 border border-brand-border flex items-center justify-between gap-2 text-xs"
+          >
+            <div class="min-w-0">
+              <span class="font-bold text-brand-text-primary block truncate">{{ dish.productName }}</span>
+              <span class="text-[11px] text-brand-text-muted">{{ dish.categoryName }}</span>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="font-mono font-extrabold text-brand-primary block">{{ dish.quantity }}x</span>
+              <span class="font-mono text-[11px] text-brand-text-secondary">S/ {{ Number(dish.totalRevenue).toFixed(2) }}</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- TAB 4: REPORTES PERSISTIDOS EN BD (@ManyToMany) -->
+    <div *ngIf="activeTab() === 'snapshots'" class="space-y-4">
+      <div *ngIf="snapshots().length === 0" class="p-12 text-center bg-brand-surface rounded-2xl border border-brand-border space-y-3">
+        <p class="text-sm font-bold text-brand-text-primary">Aún no hay cortes guardados</p>
+        <p class="text-xs text-brand-text-secondary max-w-md mx-auto">
+          Usa el botón "Guardar Corte en BD" para registrar un reporte con relaciones reales &#64;ManyToMany hacia pedidos y platos en MySQL.
+        </p>
+      </div>
+
+      <article
+        *ngFor="let snap of snapshots()"
+        class="bg-brand-surface rounded-2xl border border-brand-border p-5 shadow-sm space-y-4"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-brand-border pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-brand-secondary text-white font-mono text-xs font-bold">
+                {{ snap.reportCode }}
+              </span>
+              <span class="text-xs text-brand-text-muted font-mono">
+                {{ snap.createdAt | date:'medium' }} · por &#64;{{ snap.generatedByUsername }}
+              </span>
+            </div>
+            <h3 class="text-base sm:text-lg font-extrabold text-brand-text-primary mt-1">{{ snap.title }}</h3>
+            <p *ngIf="snap.notes" class="text-xs text-brand-text-secondary mt-0.5">{{ snap.notes }}</p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-lg font-extrabold text-emerald-700">
+              S/ {{ Number(snap.totalRevenue).toFixed(2) }}
+            </span>
+            <button
+              type="button"
+              (click)="deleteSnapshot(snap)"
+              class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors"
+              title="Eliminar reporte guardado"
+            >
+              <app-icon name="trash" [size]="16"></app-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="p-3.5 rounded-xl bg-stone-50 border border-brand-border space-y-2">
+            <span class="font-bold text-brand-text-muted uppercase tracking-wider block">
+              Pedidos Vinculados (sales_report_orders · {{ snap.orderNumbers.length }})
+            </span>
+            <div class="flex flex-wrap gap-1.5">
+              <span *ngFor="let o of snap.orderNumbers" class="px-2 py-0.5 rounded bg-white border border-brand-border font-mono font-semibold text-brand-text-primary">
+                #{{ o }}
+              </span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-stone-50 border border-brand-border space-y-2">
+            <span class="font-bold text-brand-text-muted uppercase tracking-wider block">
+              Platos Vinculados (sales_report_products · {{ snap.productNames.length }})
+            </span>
+            <div class="flex flex-wrap gap-1.5">
+              <span *ngFor="let p of snap.productNames" class="px-2 py-0.5 rounded bg-white border border-brand-border font-semibold text-brand-primary">
+                {{ p }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Modal Guardar Reporte en BD -->
+  <div *ngIf="showSaveModal()" class="fixed inset-0 z-[100] !mt-0 flex items-center justify-center p-4 bg-brand-secondary/70 backdrop-blur-md">
+    <div class="bg-brand-surface rounded-3xl border border-brand-border p-6 max-w-md w-full shadow-2xl space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b border-brand-border">
+        <div>
+          <h3 class="text-base font-extrabold text-brand-text-primary">Guardar Corte de Reporte en BD</h3>
+          <p class="text-xs text-brand-text-secondary">Se asociará &#64;ManyToMany a los pedidos y platos filtrados.</p>
+        </div>
+        <button (click)="closeSaveSnapshotModal()" class="p-1 text-brand-text-muted hover:text-brand-text-primary">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+
+      <form (ngSubmit)="saveReportSnapshot()" class="space-y-4 text-sm">
+        <div>
+          <label class="block font-bold text-brand-text-primary mb-1">Título del Reporte *</label>
+          <input
+            type="text"
+            [(ngModel)]="snapshotTitle"
+            name="snapshotTitle"
+            required
+            class="w-full px-3.5 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-brand-text-primary"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-brand-text-primary mb-1">Observaciones / Notas (Opcional)</label>
+          <textarea
+            [(ngModel)]="snapshotNotes"
+            name="snapshotNotes"
+            rows="3"
+            placeholder="Ej: Cierre de turno nocturno / Auditoría académica N:M..."
+            class="w-full px-3.5 py-2.5 bg-brand-surface border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none resize-none text-brand-text-primary"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-3 border-t border-brand-border">
+          <button
+            type="button"
+            (click)="closeSaveSnapshotModal()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-brand-text-secondary hover:bg-stone-100 border border-brand-border"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="isSavingSnapshot() || !snapshotTitle.trim()"
+            class="px-5 py-2 bg-brand-primary hover:bg-brand-primary-hover disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-sm"
+          >
+            {{ isSavingSnapshot() ? 'Guardando...' : 'Guardar en Base de Datos' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Detalle N Pedidos de un Plato -->
+  <div *ngIf="selectedProductOrders()" class="fixed inset-0 z-[100] !mt-0 flex items-center justify-center p-4 bg-brand-secondary/70 backdrop-blur-md">
+    <div class="bg-brand-surface rounded-3xl border border-brand-border p-6 max-w-md w-full shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-brand-border">
+        <h3 class="text-base font-extrabold text-brand-text-primary">{{ selectedProductOrders()!.productName }}</h3>
+        <button (click)="selectedProductOrders.set(null)" class="p-1 text-brand-text-muted hover:text-brand-text-primary">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <span class="font-bold text-brand-text-muted uppercase block">Todos los Pedidos ({{ selectedProductOrders()!.orderNumbers.length }}):</span>
+        <div class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto">
+          <span *ngFor="let o of selectedProductOrders()!.orderNumbers" class="px-2.5 py-1 rounded-lg bg-brand-primary/10 text-brand-primary font-mono font-bold">
+            #{{ o }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
