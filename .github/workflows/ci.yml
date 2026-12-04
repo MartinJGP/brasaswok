@@ -28,12 +28,12 @@ jobs:
       - name: Ejecutar Pruebas Unitarias e Integración (JUnit 5 + Mockito)
         run: |
           cd backend
-          ./mvnw clean test
+          ./mvnw -B clean test
 
       - name: Compilar y Empaquetar JAR de Producción
         run: |
           cd backend
-          ./mvnw clean package -DskipTests
+          ./mvnw -B clean package -DskipTests
 
       - name: Verificar Artefacto JAR Generado
         run: ls -la backend/target/*.jar
