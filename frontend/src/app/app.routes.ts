@@ -97,7 +97,7 @@ export const routes: Routes = [
       {
         path: 'reports',
         loadComponent: () => import('./pages/admin/reports/reports.component').then(m => m.AdminReportsComponent),
-        title: 'Reportes Muchos a Muchos | Brasas a Wok'
+        title: 'Reportes de Ventas | Brasas a Wok'
       },
       {
         path: '**',

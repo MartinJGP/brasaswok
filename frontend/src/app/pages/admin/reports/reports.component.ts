@@ -122,7 +122,7 @@ export class AdminReportsComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(err?.error?.message || 'No se pudo cargar el reporte relacional muchos a muchos.');
+        this.errorMessage.set(err?.error?.message || 'No se pudo cargar el reporte de ventas.');
         this.isLoading.set(false);
       }
     });
@@ -138,7 +138,7 @@ export class AdminReportsComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(err?.error?.message || 'Error al filtrar el reporte en base de datos.');
+        this.errorMessage.set(err?.error?.message || 'Error al aplicar los filtros del reporte.');
         this.isLoading.set(false);
       }
     });
@@ -157,7 +157,7 @@ export class AdminReportsComponent implements OnInit {
 
   openSaveSnapshotModal(): void {
     const today = new Date().toISOString().slice(0, 10);
-    this.snapshotTitle = `Reporte N:M Pedidos-Platos (${today})`;
+    this.snapshotTitle = `Cierre de Ventas (${today})`;
     this.snapshotNotes = '';
     this.showSaveModal.set(true);
   }
@@ -192,7 +192,7 @@ export class AdminReportsComponent implements OnInit {
         this.isSavingSnapshot.set(false);
         this.showSaveModal.set(false);
         this.activeTab.set('snapshots');
-        this.toastService.success(`Reporte "${created.reportCode}" guardado en BD con relación @ManyToMany.`);
+        this.toastService.success(`Cierre "${created.reportCode}" guardado correctamente.`);
       },
       error: (err) => {
         this.isSavingSnapshot.set(false);
@@ -221,7 +221,7 @@ export class AdminReportsComponent implements OnInit {
     }
 
     const headers = [
-      'ID Linea (order_items)',
+      'ID Detalle',
       'Ticket Pedido',
       'Fecha',
       'Estado Pedido',
@@ -265,12 +265,12 @@ export class AdminReportsComponent implements OnInit {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `brasas_wok_reporte_muchos_a_muchos_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `brasas_wok_reporte_ventas_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    this.toastService.success('Reporte N:M exportado a CSV correctamente.');
+    this.toastService.success('Reporte de ventas exportado a CSV correctamente.');
   }
 
   getStatusBadgeClass(status: string): string {
