@@ -2,6 +2,7 @@ import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { Dish } from '../models/dish.model';
+import { resolveDishImageUrl } from '../utils/dish-image.util';
 
 import { environment } from '../../../environments/environment';
 
@@ -42,7 +43,7 @@ export class MenuService {
           category: p.categoryName || 'General',
           description: p.description || '',
           price: Number(p.price),
-          imageUrl: p.imageUrl || 'https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=80',
+          imageUrl: resolveDishImageUrl(p.imageUrl),
           isStar: p.name.includes('Pollo') || p.name.includes('Lomo') || p.name.includes('Chaufa'),
           prepTime: '15-20 min',
           servings: '1-2 personas'

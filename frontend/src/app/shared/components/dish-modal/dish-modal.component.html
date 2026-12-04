@@ -15,6 +15,7 @@
       <img
         [src]="dish.imageUrl"
         [alt]="dish.name"
+        onerror="this.onerror=null;this.src='/images/dishes/default-dish.jpg'"
         class="w-full h-full object-cover"
       />
       <button

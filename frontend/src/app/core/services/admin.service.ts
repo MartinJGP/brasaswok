@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
+import { DEFAULT_DISH_IMAGE, resolveDishImageUrl } from '../utils/dish-image.util';
 
 export interface AdminOrder {
   id: number;
@@ -227,7 +228,9 @@ export class AdminService {
 
   // lista productos del catalogo
   getProducts(): Observable<AdminProduct[]> {
-    return this.http.get<AdminProduct[]>(`${this.baseUrl}/products?all=true`);
+    return this.http.get<AdminProduct[]>(`${this.baseUrl}/products?all=true`).pipe(
+      map(products => (products || []).map(p => ({ ...p, imageUrl: resolveDishImageUrl(p.imageUrl) })))
+    );
   }
 
   // registra nuevo plato en la carta
@@ -239,7 +242,7 @@ export class AdminService {
       description: product.description || '',
       price: Number(product.price),
       categoryId: Number(product.categoryId) || 1,
-      imageUrl: product.imageUrl || 'https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=80',
+      imageUrl: product.imageUrl?.trim() ? resolveDishImageUrl(product.imageUrl) : DEFAULT_DISH_IMAGE,
       isAvailable: product.isAvailable ?? true
     };
 
